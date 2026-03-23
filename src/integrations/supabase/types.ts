@@ -14,16 +14,268 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      apontamentos: {
+        Row: {
+          calculated_cycle_time_seconds: number | null
+          created_at: string
+          efficiency_percentage: number | null
+          end_time: string | null
+          id: string
+          machine_id: string
+          part_id: string
+          qty_nok: number
+          qty_ok: number
+          start_time: string
+          user_id: string
+        }
+        Insert: {
+          calculated_cycle_time_seconds?: number | null
+          created_at?: string
+          efficiency_percentage?: number | null
+          end_time?: string | null
+          id?: string
+          machine_id: string
+          part_id: string
+          qty_nok?: number
+          qty_ok?: number
+          start_time?: string
+          user_id: string
+        }
+        Update: {
+          calculated_cycle_time_seconds?: number | null
+          created_at?: string
+          efficiency_percentage?: number | null
+          end_time?: string | null
+          id?: string
+          machine_id?: string
+          part_id?: string
+          qty_nok?: number
+          qty_ok?: number
+          start_time?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apontamentos_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "unidades_producao"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "apontamentos_part_id_fkey"
+            columns: ["part_id"]
+            isOneToOne: false
+            referencedRelation: "catalogo_pecas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalogo_pecas: {
+        Row: {
+          created_at: string
+          id: string
+          material_cost: number
+          name: string
+          sku: string
+          standard_cycle_time_seconds: number
+          supplier_id: string | null
+          unit_cost_calculated: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          material_cost?: number
+          name: string
+          sku: string
+          standard_cycle_time_seconds?: number
+          supplier_id?: string | null
+          unit_cost_calculated?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          material_cost?: number
+          name?: string
+          sku?: string
+          standard_cycle_time_seconds?: number
+          supplier_id?: string | null
+          unit_cost_calculated?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalogo_pecas_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eventos_parada: {
+        Row: {
+          created_at: string
+          duration_minutes: number | null
+          end_time: string | null
+          id: string
+          machine_id: string
+          reason: string
+          start_time: string
+        }
+        Insert: {
+          created_at?: string
+          duration_minutes?: number | null
+          end_time?: string | null
+          id?: string
+          machine_id: string
+          reason: string
+          start_time?: string
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number | null
+          end_time?: string | null
+          id?: string
+          machine_id?: string
+          reason?: string
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eventos_parada_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "unidades_producao"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fornecedores: {
+        Row: {
+          contact_info: string | null
+          created_at: string
+          id: string
+          lead_time_days: number | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          contact_info?: string | null
+          created_at?: string
+          id?: string
+          lead_time_days?: number | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          contact_info?: string | null
+          created_at?: string
+          id?: string
+          lead_time_days?: number | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      unidades_producao: {
+        Row: {
+          created_at: string
+          current_oe_target: number
+          hourly_goal: number
+          hourly_machine_cost: number | null
+          id: string
+          name: string
+          status: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_oe_target?: number
+          hourly_goal?: number
+          hourly_machine_cost?: number | null
+          id?: string
+          name: string
+          status?: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_oe_target?: number
+          hourly_goal?: number
+          hourly_machine_cost?: number | null
+          id?: string
+          name?: string
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "engineer" | "operator" | "owner"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +402,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "engineer", "operator", "owner"],
+    },
   },
 } as const
