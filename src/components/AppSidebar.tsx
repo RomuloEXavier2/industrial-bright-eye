@@ -1,32 +1,24 @@
-import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle, HeadsetIcon } from 'lucide-react';
+import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/hooks/useAuth';
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarFooter,
-  useSidebar,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarFooter, useSidebar,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 
 const navItems = [
-  { title: 'Dashboard TV', url: '/', icon: Monitor, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
+  { title: 'Painel TV', url: '/', icon: Monitor, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
   { title: 'Terminal Operador', url: '/operator', icon: Wrench, roles: ['admin', 'operator'] },
-  { title: 'Gestão & Engenharia', url: '/management', icon: BarChart3, roles: ['admin', 'engineer', 'support'] },
-  { title: 'Visão do Dono', url: '/owner', icon: Crown, roles: ['admin', 'owner', 'support'] },
-  { title: 'My Profile', url: '/profile', icon: UserCircle, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
+  { title: 'Gestão', url: '/management', icon: BarChart3, roles: ['admin', 'engineer', 'support'] },
+  { title: 'Visão Executiva', url: '/owner', icon: Crown, roles: ['admin', 'owner', 'support'] },
+  { title: 'Meu Perfil', url: '/profile', icon: UserCircle, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
 ];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
-  const { roles, signOut, user } = useAuth();
+  const { roles, signOut, user, fullName } = useAuth();
 
   const visibleItems = navItems.filter(item =>
     item.roles.some(r => roles.includes(r as any))
@@ -58,11 +50,14 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="p-2">
         {!collapsed && (
-          <p className="text-xs text-muted-foreground truncate px-2 mb-1">{user?.email}</p>
+          <div className="px-2 mb-1">
+            {fullName && <p className="text-xs text-foreground truncate font-medium">{fullName}</p>}
+            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+          </div>
         )}
         <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start text-muted-foreground hover:text-destructive">
           <LogOut className="h-4 w-4 mr-2" />
-          {!collapsed && 'Sign Out'}
+          {!collapsed && 'Sair'}
         </Button>
       </SidebarFooter>
     </Sidebar>

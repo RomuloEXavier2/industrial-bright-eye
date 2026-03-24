@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
-import { calculatePlantOEE, oeeColor, oeeColorHsl, type MachineOEE } from '@/hooks/useOEE';
+import { calculatePlantOEE, oeeColor, oeeColorHsl, type MachineOEE, type PlantOEE } from '@/hooks/useOEE';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
 
 interface Machine {
   id: string;
@@ -22,7 +24,7 @@ interface MachineStats {
 }
 
 function StatusDot({ status }: { status: string }) {
-  const color = status === 'Active' ? 'bg-status-active status-glow-active' : status === 'Setup' ? 'bg-status-setup status-glow-setup' : 'bg-status-stopped status-glow-stopped';
+  const color = status === 'Active' ? 'bg-status-active status-glow-active' : status === 'Setup' ? 'bg-status-setup status-glow-setup' : status === 'Maintenance' ? 'bg-blue-500' : 'bg-status-stopped status-glow-stopped';
   return <div className={`w-5 h-5 rounded-full ${color}`} />;
 }
 
@@ -56,9 +58,44 @@ function OEEBadge({ label, value }: { label: string; value: number }) {
   );
 }
 
+function PlantOEEGauge({ plantOEE }: { plantOEE: PlantOEE | null }) {
+  if (!plantOEE) return null;
+  const oee = plantOEE.oee;
+  const color = oeeColorHsl(oee);
+  const radius = 70;
+  const circumference = Math.PI * radius; // half circle
+  const offset = circumference - (Math.min(oee, 100) / 100) * circumference;
+
+  return (
+    <Card className="glass rounded-2xl">
+      <CardContent className="pt-6 pb-4 flex flex-col items-center">
+        <p className="text-xs font-mono text-muted-foreground tracking-widest mb-2">OEE GLOBAL DA PLANTA</p>
+        <div className="relative">
+          <svg width="180" height="100" viewBox="0 0 180 100">
+            <path d="M 10 90 A 70 70 0 0 1 170 90" fill="none" stroke="hsl(var(--border))" strokeWidth="10" strokeLinecap="round" />
+            <path d="M 10 90 A 70 70 0 0 1 170 90" fill="none" stroke={color} strokeWidth="10" strokeLinecap="round"
+              strokeDasharray={circumference} strokeDashoffset={offset}
+              className="transition-all duration-1000 animate-oee-glow" style={{ color }} />
+          </svg>
+          <div className="absolute inset-0 flex items-end justify-center pb-1">
+            <span className={`text-4xl font-bold font-mono ${oeeColor(oee)}`}>{oee.toFixed(1)}%</span>
+          </div>
+        </div>
+        <div className="flex gap-6 mt-3">
+          <OEEBadge label="DISP" value={plantOEE.availability} />
+          <OEEBadge label="PERF" value={plantOEE.performance} />
+          <OEEBadge label="QUAL" value={plantOEE.quality} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Dashboard() {
   const [machines, setMachines] = useState<Machine[]>([]);
   const [stats, setStats] = useState<Record<string, MachineStats>>({});
+  const [plantOEE, setPlantOEE] = useState<PlantOEE | null>(null);
+  const [search, setSearch] = useState('');
 
   const fetchData = async () => {
     const { data: machineData } = await supabase.from('unidades_producao').select('*');
@@ -69,7 +106,8 @@ export default function Dashboard() {
     today.setHours(0, 0, 0, 0);
     const todayISO = today.toISOString();
 
-    const plantOEE = await calculatePlantOEE(todayISO);
+    const plantData = await calculatePlantOEE(todayISO);
+    setPlantOEE(plantData);
 
     const statsMap: Record<string, MachineStats> = {};
     for (const m of machineData) {
@@ -98,7 +136,7 @@ export default function Dashboard() {
       const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
       const hasUnloggedStop = m.status === 'Stopped' && (!lastStopTime || lastStopTime < fiveMinAgo);
 
-      const mOEE = plantOEE.machineOEEs.find(o => o.machineId === m.id) ?? null;
+      const mOEE = plantData.machineOEEs.find(o => o.machineId === m.id) ?? null;
 
       statsMap[m.id] = { produced, lastCycles, lastStopTime, hasUnloggedStop, oee: mOEE };
     }
@@ -113,25 +151,45 @@ export default function Dashboard() {
 
   useEffect(() => {
     const channel = supabase
-      .channel('dashboard-changes')
+      .channel('dashboard-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'unidades_producao' }, () => fetchData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'apontamentos' }, () => fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'eventos_parada' }, () => fetchData())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
 
+  const filtered = machines.filter(m =>
+    m.name.toLowerCase().includes(search.toLowerCase()) || m.type.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const statusLabel = (s: string) => s === 'Active' ? 'Ativa' : s === 'Setup' ? 'Setup' : s === 'Maintenance' ? 'Manutenção' : 'Parada';
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold font-mono tracking-tight text-foreground">DASHBOARD — TELÃO</h1>
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-          <span className="text-xs font-mono text-muted-foreground">LIVE</span>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h1 className="text-2xl font-bold font-mono tracking-tight text-foreground">PAINEL — TELÃO</h1>
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar máquina..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9 w-48 bg-secondary/50 border-border text-foreground h-9"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <span className="text-xs font-mono text-muted-foreground">AO VIVO</span>
+          </div>
         </div>
       </div>
 
+      <PlantOEEGauge plantOEE={plantOEE} />
+
       {machines.length === 0 ? (
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardContent className="p-12 text-center text-muted-foreground">
             <p className="font-mono text-lg">NENHUMA MÁQUINA CADASTRADA</p>
             <p className="text-sm mt-2">Adicione máquinas no painel de Gestão para começar.</p>
@@ -139,11 +197,11 @@ export default function Dashboard() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-          {machines.map(m => {
+          {filtered.map(m => {
             const s = stats[m.id] ?? { produced: 0, lastCycles: [], hasUnloggedStop: false, oee: null };
             const mOee = s.oee;
             return (
-              <Card key={m.id} className={`bg-card border-border relative overflow-hidden ${s.hasUnloggedStop ? 'animate-pulse-alert border-destructive' : ''}`}>
+              <Card key={m.id} className={`glass rounded-2xl relative overflow-hidden ${s.hasUnloggedStop ? 'animate-pulse-alert border-destructive' : ''}`}>
                 {s.hasUnloggedStop && (
                   <div className="absolute top-0 left-0 right-0 bg-destructive/20 text-destructive text-xs font-mono text-center py-1">
                     ⚠ PARADA NÃO REGISTRADA
@@ -154,18 +212,17 @@ export default function Dashboard() {
                     <CardTitle className="text-sm font-mono text-card-foreground">{m.name}</CardTitle>
                     <StatusDot status={m.status} />
                   </div>
-                  <p className="text-xs text-muted-foreground uppercase font-mono">{m.type} — {m.status}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-mono">{m.type} — {statusLabel(m.status)}</p>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex justify-center">
                     <CircularProgress value={s.produced} max={m.hourly_goal * 8} />
                   </div>
 
-                  {/* OEE Metrics */}
                   {mOee && (
-                    <div className="grid grid-cols-4 gap-1 bg-secondary/50 rounded-lg p-2">
+                    <div className="grid grid-cols-4 gap-1 bg-secondary/30 rounded-lg p-2">
                       <OEEBadge label="OEE" value={mOee.oee} />
-                      <OEEBadge label="AVAIL" value={mOee.availability} />
+                      <OEEBadge label="DISP" value={mOee.availability} />
                       <OEEBadge label="PERF" value={mOee.performance} />
                       <OEEBadge label="QUAL" value={mOee.quality} />
                     </div>

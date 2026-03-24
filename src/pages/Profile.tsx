@@ -1,15 +1,19 @@
+import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { User, Shield, Mail, Clock } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { User, Shield, Mail, Clock, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 
 const roleLabelMap: Record<string, string> = {
-  admin: 'Administrator',
-  engineer: 'Engineer',
-  operator: 'Operator',
-  owner: 'Owner',
-  support: 'Support',
+  admin: 'Administrador',
+  engineer: 'Engenheiro',
+  operator: 'Operador',
+  owner: 'Proprietário',
+  support: 'Suporte',
 };
 
 const roleColorMap: Record<string, string> = {
@@ -21,45 +25,75 @@ const roleColorMap: Record<string, string> = {
 };
 
 export default function Profile() {
-  const { user, roles, signOut } = useAuth();
+  const { user, roles, fullName, signOut, deleteAccount } = useAuth();
+  const [deleteDialog, setDeleteDialog] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
+
+  const handleDelete = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setDeleting(true);
+    const { error } = await deleteAccount();
+    setDeleting(false);
+    if (error) {
+      toast.error('Erro ao remover conta: ' + error.message);
+    } else {
+      toast.success('Conta removida com sucesso. Seus dados foram apagados.');
+      navigate('/auth');
+    }
+  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold font-mono text-foreground">User Profile</h1>
+      <h1 className="text-2xl font-bold font-mono text-foreground">Meu Perfil</h1>
 
-      <Card className="border-border bg-card">
+      <Card className="glass rounded-2xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-card-foreground">
             <User className="h-5 w-5 text-primary" />
-            Account Information
+            Informações da Conta
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary">
+          {fullName && (
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30">
+              <User className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Nome</p>
+                <p className="text-foreground font-mono">{fullName}</p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30">
             <Mail className="h-4 w-4 text-muted-foreground" />
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">Email</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">E-mail</p>
               <p className="text-foreground font-mono">{user?.email}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary">
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30">
             <Clock className="h-4 w-4 text-muted-foreground" />
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">Member Since</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Membro desde</p>
               <p className="text-foreground font-mono">
-                {user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
+                {user?.created_at ? new Date(user.created_at).toLocaleDateString('pt-BR') : '—'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary">
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30">
             <Shield className="h-4 w-4 text-muted-foreground" />
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Assigned Roles</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Papéis Atribuídos</p>
               <div className="flex flex-wrap gap-2">
                 {roles.length === 0 ? (
-                  <span className="text-muted-foreground text-sm">No roles assigned</span>
+                  <span className="text-muted-foreground text-sm">Nenhum papel atribuído</span>
                 ) : (
                   roles.map(role => (
                     <Badge key={role} variant="outline" className={roleColorMap[role] || ''}>
@@ -72,18 +106,40 @@ export default function Profile() {
           </div>
 
           <p className="text-xs text-muted-foreground italic">
-            Roles are managed by your system administrator and cannot be changed here.
+            Os papéis são gerenciados pelo administrador do sistema e não podem ser alterados aqui.
           </p>
         </CardContent>
       </Card>
 
-      <Card className="border-border bg-card">
-        <CardContent className="p-6">
+      <Card className="glass rounded-2xl">
+        <CardContent className="p-6 space-y-3">
           <Button variant="destructive" onClick={signOut} className="w-full">
-            Sign Out
+            Sair da Conta
+          </Button>
+          <Button variant="outline" onClick={() => { setDeleteDialog(true); setConfirmDelete(false); }} className="w-full text-destructive border-destructive/30 hover:bg-destructive/10">
+            <Trash2 className="h-4 w-4 mr-2" /> Remover Minha Conta
           </Button>
         </CardContent>
       </Card>
+
+      <Dialog open={deleteDialog} onOpenChange={setDeleteDialog}>
+        <DialogContent className="glass-strong rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-destructive font-mono">Remover Conta</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              {!confirmDelete
+                ? 'Tem certeza que deseja remover sua conta? Todos os seus dados serão apagados permanentemente.'
+                : '⚠️ ATENÇÃO: Esta ação é irreversível! Clique novamente para confirmar a exclusão definitiva da sua conta.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDeleteDialog(false)}>Cancelar</Button>
+            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+              {deleting ? 'Removendo...' : confirmDelete ? 'CONFIRMAR EXCLUSÃO DEFINITIVA' : 'Sim, remover minha conta'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
