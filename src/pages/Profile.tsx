@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { User, Shield, Mail, Clock, Trash2 } from 'lucide-react';
+import { User, Shield, Mail, Clock, Trash2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
@@ -25,10 +25,11 @@ const roleColorMap: Record<string, string> = {
 };
 
 export default function Profile() {
-  const { user, roles, fullName, signOut, deleteAccount } = useAuth();
+  const { user, roles, fullName, signOut, deleteAccount, forceSync } = useAuth();
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const navigate = useNavigate();
 
   const handleDelete = async () => {
@@ -43,8 +44,15 @@ export default function Profile() {
       toast.error('Erro ao remover conta: ' + error.message);
     } else {
       toast.success('Conta removida com sucesso. Seus dados foram apagados.');
-      navigate('/auth');
+      window.location.href = '/auth';
     }
+  };
+
+  const handleForceSync = async () => {
+    setSyncing(true);
+    await forceSync();
+    setSyncing(false);
+    toast.success('Dados sincronizados com sucesso!');
   };
 
   return (
@@ -113,6 +121,10 @@ export default function Profile() {
 
       <Card className="glass rounded-2xl">
         <CardContent className="p-6 space-y-3">
+          <Button variant="outline" onClick={handleForceSync} disabled={syncing} className="w-full">
+            <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'Sincronizando...' : 'Forçar Sincronização de Dados'}
+          </Button>
           <Button variant="destructive" onClick={signOut} className="w-full">
             Sair da Conta
           </Button>
