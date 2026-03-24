@@ -26,7 +26,11 @@ export default function Auth() {
       <div className="text-muted-foreground font-mono">Carregando...</div>
     </div>
   );
-  if (user) return <Navigate to="/" replace />;
+  if (user) {
+    if (roles.includes('operator') && roles.length === 1) return <Navigate to="/operator" replace />;
+    if (roles.some(r => ['admin', 'engineer', 'support', 'owner'].includes(r))) return <Navigate to="/" replace />;
+    return <Navigate to="/" replace />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
