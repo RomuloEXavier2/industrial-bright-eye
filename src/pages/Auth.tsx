@@ -70,8 +70,7 @@ export default function Auth() {
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success('Conta criada! Verifique seu e-mail para confirmar o cadastro.');
-        setShowResend(true);
+        toast.success('Conta criada com sucesso!');
       }
     }
   };

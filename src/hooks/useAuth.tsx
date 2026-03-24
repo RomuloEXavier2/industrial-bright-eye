@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 
@@ -15,9 +15,45 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   hasRole: (role: AppRole) => boolean;
   deleteAccount: () => Promise<{ error: Error | null }>;
+  forceSync: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+async function ensureProfileExists(userId: string, fallbackName: string | null) {
+  console.log('[Auth] Verificando perfil para:', userId);
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) console.error('[Auth] Erro ao verificar perfil:', error);
+  if (!data) {
+    console.log('[Auth] Perfil não encontrado, criando...');
+    const { error: insertErr } = await supabase
+      .from('profiles')
+      .insert({ user_id: userId, full_name: fallbackName || 'Usuário' });
+    if (insertErr) console.error('[Auth] Erro ao criar perfil:', insertErr);
+    else console.log('[Auth] Perfil criado com sucesso');
+  }
+}
+
+async function ensureRoleExists(userId: string) {
+  console.log('[Auth] Verificando role para:', userId);
+  const { data, error } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId);
+  if (error) console.error('[Auth] Erro ao verificar roles:', error);
+  if (!data || data.length === 0) {
+    console.log('[Auth] Nenhuma role encontrada, atribuindo operator...');
+    const { error: insertErr } = await supabase
+      .from('user_roles')
+      .insert({ user_id: userId, role: 'operator' });
+    if (insertErr) console.error('[Auth] Erro ao criar role:', insertErr);
+    else console.log('[Auth] Role operator atribuída');
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -26,20 +62,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [fullName, setFullName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchRoles = async (userId: string) => {
+  const fetchRoles = async (userId: string): Promise<AppRole[]> => {
     console.log('[Auth] Buscando roles para:', userId);
     const { data, error } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', userId);
-    if (error) {
-      console.error('[Auth] Erro ao buscar roles:', error);
-    }
-    if (data) {
-      const r = data.map(r => r.role as AppRole);
-      console.log('[Auth] Roles encontradas:', r);
-      setRoles(r);
-    }
+    if (error) console.error('[Auth] Erro ao buscar roles:', error);
+    const r = data ? data.map(r => r.role as AppRole) : [];
+    console.log('[Auth] Roles encontradas:', r);
+    setRoles(r);
+    return r;
   };
 
   const fetchProfile = async (userId: string) => {
@@ -49,13 +82,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('full_name')
       .eq('user_id', userId)
       .maybeSingle();
-    if (error) {
-      console.error('[Auth] Erro ao buscar perfil:', error);
-    }
+    if (error) console.error('[Auth] Erro ao buscar perfil:', error);
     if (data) {
       console.log('[Auth] Perfil encontrado:', data.full_name);
       setFullName(data.full_name);
     }
+  };
+
+  const loadUserData = async (userId: string, userName: string | null) => {
+    await ensureProfileExists(userId, userName);
+    await ensureRoleExists(userId);
+    await fetchRoles(userId);
+    await fetchProfile(userId);
   };
 
   useEffect(() => {
@@ -65,10 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        setTimeout(() => {
-          fetchRoles(session.user.id);
-          fetchProfile(session.user.id);
-        }, 0);
+        const name = session.user.user_metadata?.full_name || session.user.email;
+        setTimeout(() => loadUserData(session.user.id, name), 0);
       } else {
         setRoles([]);
         setFullName(null);
@@ -81,8 +117,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchRoles(session.user.id);
-        fetchProfile(session.user.id);
+        const name = session.user.user_metadata?.full_name || session.user.email;
+        loadUserData(session.user.id, name);
       }
       setLoading(false);
     });
@@ -100,38 +136,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, fullName: string) => {
     console.log('[Auth] Tentando cadastro:', email);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: fullName } },
-    });
-    if (error) console.error('[Auth] Erro no cadastro:', error.message);
-    else console.log('[Auth] Cadastro bem-sucedido');
-    return { error: error as Error | null };
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName } },
+      });
+      if (error) {
+        // Handle "User already registered" by suggesting login
+        if (error.message?.includes('already') || error.message?.includes('User already registered')) {
+          console.warn('[Auth] Usuário já existe, tentando login automático...');
+          const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+          if (loginErr) {
+            return { error: new Error('Este e-mail já possui cadastro. Tente fazer login ou recuperar a senha.') };
+          }
+          return { error: null };
+        }
+        console.error('[Auth] Erro no cadastro:', error.message);
+        return { error: error as Error | null };
+      }
+      console.log('[Auth] Cadastro bem-sucedido');
+      return { error: null };
+    } catch (err: any) {
+      console.error('[Auth] Exceção no cadastro:', err);
+      return { error: err as Error };
+    }
   };
 
   const signOut = async () => {
-    console.log('[Auth] Saindo...');
+    console.log('[Auth] Hard reset: saindo e limpando storage...');
     await supabase.auth.signOut();
+    setUser(null);
+    setSession(null);
+    setRoles([]);
+    setFullName(null);
+    localStorage.clear();
+    sessionStorage.clear();
+    console.log('[Auth] Storage limpo. Redirecionando...');
+    window.location.href = '/auth';
   };
 
   const deleteAccount = async () => {
     console.log('[Auth] Solicitação de exclusão de conta');
-    // Delete user data from public tables, then sign out
-    // The actual auth.users deletion requires an edge function with service role
     if (!user) return { error: new Error('Sem usuário logado') };
     const { error: roleErr } = await supabase.from('user_roles').delete().eq('user_id', user.id);
     if (roleErr) console.error('[Auth] Erro ao remover roles:', roleErr);
     const { error: profileErr } = await supabase.from('profiles').delete().eq('user_id', user.id);
     if (profileErr) console.error('[Auth] Erro ao remover perfil:', profileErr);
     await supabase.auth.signOut();
+    localStorage.clear();
+    sessionStorage.clear();
     return { error: null };
   };
+
+  const forceSync = useCallback(async () => {
+    if (!user) return;
+    console.log('[Auth] Force sync iniciado...');
+    await loadUserData(user.id, user.user_metadata?.full_name || user.email || null);
+    console.log('[Auth] Force sync completo');
+  }, [user]);
 
   const hasRole = (role: AppRole) => roles.includes(role);
 
   return (
-    <AuthContext.Provider value={{ user, session, roles, fullName, loading, signIn, signUp, signOut, hasRole, deleteAccount }}>
+    <AuthContext.Provider value={{ user, session, roles, fullName, loading, signIn, signUp, signOut, hasRole, deleteAccount, forceSync }}>
       {children}
     </AuthContext.Provider>
   );

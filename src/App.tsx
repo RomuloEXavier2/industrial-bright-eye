@@ -22,6 +22,14 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
   const { user, loading, roles } = useAuth();
   if (loading) return <div className="flex items-center justify-center min-h-screen bg-background"><span className="text-muted-foreground font-mono">Carregando...</span></div>;
   if (!user) return <Navigate to="/auth" replace />;
+  // If roles haven't loaded yet (empty array while fetching), show loading instead of 403
+  if (roles.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <span className="text-muted-foreground font-mono">Verificando permissões...</span>
+      </div>
+    );
+  }
   if (allowedRoles.length > 0 && !allowedRoles.some(r => roles.includes(r as any))) {
     return <Navigate to="/not-authorized" replace />;
   }
