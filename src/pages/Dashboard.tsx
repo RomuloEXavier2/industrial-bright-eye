@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
+import { calculatePlantOEE, oeeColor, oeeColorHsl, type MachineOEE } from '@/hooks/useOEE';
 
 interface Machine {
   id: string;
@@ -17,6 +18,7 @@ interface MachineStats {
   lastCycles: { time: number; value: number }[];
   lastStopTime: string | null;
   hasUnloggedStop: boolean;
+  oee: MachineOEE | null;
 }
 
 function StatusDot({ status }: { status: string }) {
@@ -44,49 +46,63 @@ function CircularProgress({ value, max, size = 100 }: { value: number; max: numb
   );
 }
 
+function OEEBadge({ label, value }: { label: string; value: number }) {
+  const cls = oeeColor(value);
+  return (
+    <div className="text-center">
+      <p className="text-[10px] font-mono text-muted-foreground">{label}</p>
+      <p className={`text-sm font-bold font-mono ${cls}`}>{value.toFixed(0)}%</p>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [machines, setMachines] = useState<Machine[]>([]);
   const [stats, setStats] = useState<Record<string, MachineStats>>({});
 
   const fetchData = async () => {
     const { data: machineData } = await supabase.from('unidades_producao').select('*');
-    if (machineData) {
-      setMachines(machineData);
-      const statsMap: Record<string, MachineStats> = {};
-      for (const m of machineData) {
-        // Get today's shift production
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const { data: apontamentos } = await supabase
-          .from('apontamentos')
-          .select('qty_ok, start_time, calculated_cycle_time_seconds')
-          .eq('machine_id', m.id)
-          .gte('start_time', today.toISOString())
-          .order('start_time', { ascending: false })
-          .limit(10);
+    if (!machineData) return;
+    setMachines(machineData);
 
-        const produced = apontamentos?.reduce((sum, a) => sum + a.qty_ok, 0) ?? 0;
-        const lastCycles = (apontamentos ?? []).map((a, i) => ({
-          time: i,
-          value: Number(a.calculated_cycle_time_seconds ?? 0),
-        })).reverse();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayISO = today.toISOString();
 
-        // Check for unlogged stops
-        const { data: lastStop } = await supabase
-          .from('eventos_parada')
-          .select('start_time')
-          .eq('machine_id', m.id)
-          .order('start_time', { ascending: false })
-          .limit(1);
+    const plantOEE = await calculatePlantOEE(todayISO);
 
-        const lastStopTime = lastStop?.[0]?.start_time ?? null;
-        const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-        const hasUnloggedStop = m.status === 'Stopped' && (!lastStopTime || lastStopTime < fiveMinAgo);
+    const statsMap: Record<string, MachineStats> = {};
+    for (const m of machineData) {
+      const { data: apontamentos } = await supabase
+        .from('apontamentos')
+        .select('qty_ok, start_time, calculated_cycle_time_seconds')
+        .eq('machine_id', m.id)
+        .gte('start_time', todayISO)
+        .order('start_time', { ascending: false })
+        .limit(10);
 
-        statsMap[m.id] = { produced, lastCycles, lastStopTime, hasUnloggedStop };
-      }
-      setStats(statsMap);
+      const produced = apontamentos?.reduce((sum, a) => sum + a.qty_ok, 0) ?? 0;
+      const lastCycles = (apontamentos ?? []).map((a, i) => ({
+        time: i,
+        value: Number(a.calculated_cycle_time_seconds ?? 0),
+      })).reverse();
+
+      const { data: lastStop } = await supabase
+        .from('eventos_parada')
+        .select('start_time')
+        .eq('machine_id', m.id)
+        .order('start_time', { ascending: false })
+        .limit(1);
+
+      const lastStopTime = lastStop?.[0]?.start_time ?? null;
+      const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const hasUnloggedStop = m.status === 'Stopped' && (!lastStopTime || lastStopTime < fiveMinAgo);
+
+      const mOEE = plantOEE.machineOEEs.find(o => o.machineId === m.id) ?? null;
+
+      statsMap[m.id] = { produced, lastCycles, lastStopTime, hasUnloggedStop, oee: mOEE };
     }
+    setStats(statsMap);
   };
 
   useEffect(() => {
@@ -95,7 +111,6 @@ export default function Dashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  // Realtime subscription
   useEffect(() => {
     const channel = supabase
       .channel('dashboard-changes')
@@ -118,19 +133,20 @@ export default function Dashboard() {
       {machines.length === 0 ? (
         <Card className="bg-card border-border">
           <CardContent className="p-12 text-center text-muted-foreground">
-            <p className="font-mono text-lg">NO MACHINES REGISTERED</p>
-            <p className="text-sm mt-2">Add machines in the Management panel to get started.</p>
+            <p className="font-mono text-lg">NENHUMA MÁQUINA CADASTRADA</p>
+            <p className="text-sm mt-2">Adicione máquinas no painel de Gestão para começar.</p>
           </CardContent>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {machines.map(m => {
-            const s = stats[m.id] ?? { produced: 0, lastCycles: [], hasUnloggedStop: false };
+            const s = stats[m.id] ?? { produced: 0, lastCycles: [], hasUnloggedStop: false, oee: null };
+            const mOee = s.oee;
             return (
               <Card key={m.id} className={`bg-card border-border relative overflow-hidden ${s.hasUnloggedStop ? 'animate-pulse-alert border-destructive' : ''}`}>
                 {s.hasUnloggedStop && (
                   <div className="absolute top-0 left-0 right-0 bg-destructive/20 text-destructive text-xs font-mono text-center py-1">
-                    ⚠ UNLOGGED DOWNTIME
+                    ⚠ PARADA NÃO REGISTRADA
                   </div>
                 )}
                 <CardHeader className={`pb-2 ${s.hasUnloggedStop ? 'pt-8' : ''}`}>
@@ -140,10 +156,21 @@ export default function Dashboard() {
                   </div>
                   <p className="text-xs text-muted-foreground uppercase font-mono">{m.type} — {m.status}</p>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3">
                   <div className="flex justify-center">
                     <CircularProgress value={s.produced} max={m.hourly_goal * 8} />
                   </div>
+
+                  {/* OEE Metrics */}
+                  {mOee && (
+                    <div className="grid grid-cols-4 gap-1 bg-secondary/50 rounded-lg p-2">
+                      <OEEBadge label="OEE" value={mOee.oee} />
+                      <OEEBadge label="AVAIL" value={mOee.availability} />
+                      <OEEBadge label="PERF" value={mOee.performance} />
+                      <OEEBadge label="QUAL" value={mOee.quality} />
+                    </div>
+                  )}
+
                   <div className="h-16">
                     {s.lastCycles.length > 1 ? (
                       <ResponsiveContainer width="100%" height="100%">
@@ -153,13 +180,13 @@ export default function Dashboard() {
                       </ResponsiveContainer>
                     ) : (
                       <div className="h-full flex items-center justify-center text-xs text-muted-foreground font-mono">
-                        NO CYCLE DATA
+                        SEM DADOS DE CICLO
                       </div>
                     )}
                   </div>
                   <div className="flex justify-between text-xs font-mono text-muted-foreground">
-                    <span>OEE Target: {m.current_oe_target}%</span>
-                    <span>Goal: {m.hourly_goal}/hr</span>
+                    <span>Meta OEE: {m.current_oe_target}%</span>
+                    <span>Meta: {m.hourly_goal}/hr</span>
                   </div>
                 </CardContent>
               </Card>
