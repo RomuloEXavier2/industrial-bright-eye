@@ -6,10 +6,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import AppLayout from "@/components/AppLayout";
 import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
+import NotAuthorized from "./pages/NotAuthorized";
 import Dashboard from "./pages/Dashboard";
 import OperatorTerminal from "./pages/OperatorTerminal";
 import Management from "./pages/Management";
 import OwnerDashboard from "./pages/OwnerDashboard";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -19,7 +22,7 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
   if (loading) return <div className="flex items-center justify-center min-h-screen bg-background"><span className="text-muted-foreground font-mono">Loading...</span></div>;
   if (!user) return <Navigate to="/auth" replace />;
   if (allowedRoles.length > 0 && !allowedRoles.some(r => roles.includes(r as any))) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/not-authorized" replace />;
   }
   return <AppLayout>{children}</AppLayout>;
 }
@@ -27,10 +30,13 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
 const AppRoutes = () => (
   <Routes>
     <Route path="/auth" element={<Auth />} />
-    <Route path="/" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'operator', 'owner']}><Dashboard /></ProtectedRoute>} />
+    <Route path="/reset-password" element={<ResetPassword />} />
+    <Route path="/not-authorized" element={<NotAuthorized />} />
+    <Route path="/" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'operator', 'owner', 'support']}><Dashboard /></ProtectedRoute>} />
     <Route path="/operator" element={<ProtectedRoute allowedRoles={['admin', 'operator']}><OperatorTerminal /></ProtectedRoute>} />
-    <Route path="/management" element={<ProtectedRoute allowedRoles={['admin', 'engineer']}><Management /></ProtectedRoute>} />
-    <Route path="/owner" element={<ProtectedRoute allowedRoles={['admin', 'owner']}><OwnerDashboard /></ProtectedRoute>} />
+    <Route path="/management" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'support']}><Management /></ProtectedRoute>} />
+    <Route path="/owner" element={<ProtectedRoute allowedRoles={['admin', 'owner', 'support']}><OwnerDashboard /></ProtectedRoute>} />
+    <Route path="/profile" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'operator', 'owner', 'support']}><Profile /></ProtectedRoute>} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
