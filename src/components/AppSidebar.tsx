@@ -1,4 +1,4 @@
-import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut } from 'lucide-react';
+import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle, HeadsetIcon } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -16,10 +16,11 @@ import {
 import { Button } from '@/components/ui/button';
 
 const navItems = [
-  { title: 'Dashboard TV', url: '/', icon: Monitor, roles: ['admin', 'engineer', 'operator', 'owner'] },
+  { title: 'Dashboard TV', url: '/', icon: Monitor, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
   { title: 'Terminal Operador', url: '/operator', icon: Wrench, roles: ['admin', 'operator'] },
-  { title: 'Gestão & Engenharia', url: '/management', icon: BarChart3, roles: ['admin', 'engineer'] },
-  { title: 'Visão do Dono', url: '/owner', icon: Crown, roles: ['admin', 'owner'] },
+  { title: 'Gestão & Engenharia', url: '/management', icon: BarChart3, roles: ['admin', 'engineer', 'support'] },
+  { title: 'Visão do Dono', url: '/owner', icon: Crown, roles: ['admin', 'owner', 'support'] },
+  { title: 'My Profile', url: '/profile', icon: UserCircle, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
 ];
 
 export function AppSidebar() {
