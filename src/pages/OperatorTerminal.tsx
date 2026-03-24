@@ -4,7 +4,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { Play, Square, Plus, Minus, AlertTriangle, Timer, Gauge } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -13,7 +12,7 @@ interface Machine { id: string; name: string; type: string; status: string; }
 interface Part { id: string; sku: string; name: string; standard_cycle_time_seconds: number; }
 interface ActiveRecord { id: string; machine_id: string; part_id: string; qty_ok: number; qty_nok: number; start_time: string; }
 
-const DEFECT_CATEGORIES = ['Dimensional', 'Surface', 'Material', 'Assembly', 'Other'] as const;
+const DEFECT_CATEGORIES = ['Dimensional', 'Superficial', 'Material', 'Montagem', 'Outro'] as const;
 
 export default function OperatorTerminal() {
   const { user } = useAuth();
@@ -39,7 +38,6 @@ export default function OperatorTerminal() {
     });
   }, []);
 
-  // Check for active production record
   useEffect(() => {
     if (!user) return;
     supabase.from('apontamentos')
@@ -57,7 +55,6 @@ export default function OperatorTerminal() {
       });
   }, [user]);
 
-  // Timer
   useEffect(() => {
     if (activeRecord) {
       const tick = () => setElapsed(Math.floor((Date.now() - new Date(activeRecord.start_time).getTime()) / 1000));
@@ -85,13 +82,9 @@ export default function OperatorTerminal() {
   const startProduction = async () => {
     if (!selectedMachine || !selectedPart || !user) return;
     const { data, error } = await supabase.from('apontamentos').insert({
-      machine_id: selectedMachine,
-      part_id: selectedPart,
-      user_id: user.id,
-      qty_ok: 0,
-      qty_nok: 0,
+      machine_id: selectedMachine, part_id: selectedPart, user_id: user.id, qty_ok: 0, qty_nok: 0,
     }).select().single();
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error('Erro ao iniciar: ' + error.message); return; }
     setActiveRecord(data);
     await supabase.from('unidades_producao').update({ status: 'Active' }).eq('id', selectedMachine);
     toast.success('Produção iniciada!');
@@ -100,52 +93,41 @@ export default function OperatorTerminal() {
   const updateCount = async (field: 'qty_ok' | 'qty_nok', delta: number) => {
     if (!activeRecord) return;
     const newVal = Math.max(0, (field === 'qty_ok' ? activeRecord.qty_ok : activeRecord.qty_nok) + delta);
-    const { error } = await supabase.from('apontamentos')
-      .update({ [field]: newVal })
-      .eq('id', activeRecord.id);
-    if (error) { toast.error(error.message); return; }
+    const { error } = await supabase.from('apontamentos').update({ [field]: newVal }).eq('id', activeRecord.id);
+    if (error) { toast.error('Erro ao atualizar: ' + error.message); return; }
     setActiveRecord({ ...activeRecord, [field]: newVal });
+    if (delta > 0) toast.success(field === 'qty_ok' ? 'Peça registrada com sucesso!' : 'Defeito registrado!');
   };
 
   const addDefect = async () => {
     if (!activeRecord || !defectCategory) return;
     await updateCount('qty_nok', 1);
+    toast.success(`Defeito registrado: ${defectCategory}`);
     setDefectCategory('');
     setDefectDialogOpen(false);
-    toast.success(`Defeito registrado: ${defectCategory}`);
   };
 
   const stopProduction = async () => {
     if (!activeRecord) return;
     const endTime = new Date().toISOString();
-    const startTime = new Date(activeRecord.start_time).getTime();
-    const totalSeconds = (Date.now() - startTime) / 1000;
+    const totalSeconds = (Date.now() - new Date(activeRecord.start_time).getTime()) / 1000;
     const total = activeRecord.qty_ok + activeRecord.qty_nok;
     const cycleTime = total > 0 ? totalSeconds / total : 0;
     const efficiency = total > 0 ? (activeRecord.qty_ok / total) * 100 : 0;
-
-    await supabase.from('apontamentos').update({
-      end_time: endTime,
-      calculated_cycle_time_seconds: cycleTime,
-      efficiency_percentage: efficiency,
-    }).eq('id', activeRecord.id);
-
+    await supabase.from('apontamentos').update({ end_time: endTime, calculated_cycle_time_seconds: cycleTime, efficiency_percentage: efficiency }).eq('id', activeRecord.id);
     await supabase.from('unidades_producao').update({ status: 'Stopped' }).eq('id', activeRecord.machine_id);
     setActiveRecord(null);
-    toast.success('Produção finalizada');
+    toast.success('Produção finalizada com sucesso!');
   };
 
   const reportDowntime = async () => {
     if (!selectedMachine || !stopReason) return;
-    await supabase.from('eventos_parada').insert({
-      machine_id: selectedMachine,
-      reason: stopReason,
-    });
+    await supabase.from('eventos_parada').insert({ machine_id: selectedMachine, reason: stopReason });
     await supabase.from('unidades_producao').update({ status: 'Stopped' }).eq('id', selectedMachine);
     if (activeRecord) await stopProduction();
     setStopDialogOpen(false);
     setStopReason('');
-    toast.success('Parada registrada');
+    toast.success('Parada registrada com sucesso!');
   };
 
   const machineName = machines.find(m => m.id === selectedMachine)?.name;
@@ -158,7 +140,7 @@ export default function OperatorTerminal() {
       <h1 className="text-2xl font-bold font-mono text-foreground">TERMINAL DO OPERADOR</h1>
 
       {!activeRecord ? (
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardHeader>
             <CardTitle className="text-card-foreground font-mono">Nova Ordem de Produção</CardTitle>
           </CardHeader>
@@ -166,14 +148,14 @@ export default function OperatorTerminal() {
             <div className="space-y-2">
               <label className="text-sm font-mono text-muted-foreground">MÁQUINA</label>
               <Select value={selectedMachine} onValueChange={setSelectedMachine}>
-                <SelectTrigger className="bg-secondary border-border text-foreground h-14 text-lg"><SelectValue placeholder="Selecione a máquina..." /></SelectTrigger>
+                <SelectTrigger className="bg-secondary/50 border-border text-foreground h-14 text-lg"><SelectValue placeholder="Selecione a máquina..." /></SelectTrigger>
                 <SelectContent>{machines.map(m => <SelectItem key={m.id} value={m.id}>{m.name} ({m.type})</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-mono text-muted-foreground">PEÇA / SKU</label>
               <Select value={selectedPart} onValueChange={setSelectedPart}>
-                <SelectTrigger className="bg-secondary border-border text-foreground h-14 text-lg"><SelectValue placeholder="Selecione a peça..." /></SelectTrigger>
+                <SelectTrigger className="bg-secondary/50 border-border text-foreground h-14 text-lg"><SelectValue placeholder="Selecione a peça..." /></SelectTrigger>
                 <SelectContent>{parts.map(p => <SelectItem key={p.id} value={p.id}>{p.sku} — {p.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -190,8 +172,7 @@ export default function OperatorTerminal() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {/* Machine & Part Info */}
-          <Card className="bg-card border-primary/30 border-2">
+          <Card className="glass rounded-2xl border-primary/30 border-2">
             <CardContent className="pt-4 pb-4">
               <div className="text-center space-y-1">
                 <p className="text-xs font-mono text-muted-foreground">PRODUZINDO EM</p>
@@ -201,16 +182,15 @@ export default function OperatorTerminal() {
             </CardContent>
           </Card>
 
-          {/* Session Timer & Live Efficiency */}
           <div className="grid grid-cols-2 gap-3">
-            <Card className="bg-card border-border">
+            <Card className="glass rounded-2xl">
               <CardContent className="pt-4 pb-4 text-center">
                 <Timer className="h-4 w-4 mx-auto text-muted-foreground mb-1" />
                 <p className="text-xs font-mono text-muted-foreground">TEMPO</p>
                 <p className="text-2xl font-bold font-mono text-foreground tabular-nums">{formatTime(elapsed)}</p>
               </CardContent>
             </Card>
-            <Card className="bg-card border-border">
+            <Card className="glass rounded-2xl">
               <CardContent className="pt-4 pb-4 text-center">
                 <Gauge className="h-4 w-4 mx-auto text-muted-foreground mb-1" />
                 <p className="text-xs font-mono text-muted-foreground">EFICIÊNCIA</p>
@@ -218,7 +198,6 @@ export default function OperatorTerminal() {
               </CardContent>
             </Card>
           </div>
-          {/* Efficiency bar */}
           <div className="relative h-3 w-full overflow-hidden rounded-full bg-secondary">
             <div className={`h-full transition-all duration-500 ${effBarColor}`} style={{ width: `${Math.min(100, liveEfficiency)}%` }} />
           </div>
@@ -226,8 +205,7 @@ export default function OperatorTerminal() {
             Ciclo atual: {actualCycleTime > 0 ? actualCycleTime.toFixed(1) : '—'}s / Padrão: {standardCycle}s
           </p>
 
-          {/* Good parts */}
-          <Card className="bg-card border-border">
+          <Card className="glass rounded-2xl">
             <CardContent className="pt-4 pb-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -242,8 +220,7 @@ export default function OperatorTerminal() {
             </CardContent>
           </Card>
 
-          {/* Defects */}
-          <Card className="bg-card border-border">
+          <Card className="glass rounded-2xl">
             <CardContent className="pt-4 pb-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -256,7 +233,7 @@ export default function OperatorTerminal() {
                     <DialogTrigger asChild>
                       <Button size="lg" variant="destructive" className="h-16 w-16 text-2xl"><Plus /></Button>
                     </DialogTrigger>
-                    <DialogContent className="bg-card border-border">
+                    <DialogContent className="glass-strong rounded-2xl">
                       <DialogHeader>
                         <DialogTitle className="text-card-foreground font-mono">Categoria do Defeito</DialogTitle>
                       </DialogHeader>
@@ -289,17 +266,18 @@ export default function OperatorTerminal() {
                 <AlertTriangle className="mr-2 h-5 w-5" /> PARAR — REGISTRAR PARADA
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-card border-border">
+            <DialogContent className="glass-strong rounded-2xl">
               <DialogHeader>
                 <DialogTitle className="text-card-foreground font-mono">Motivo da Parada</DialogTitle>
               </DialogHeader>
               <Select value={stopReason} onValueChange={setStopReason}>
-                <SelectTrigger className="bg-secondary border-border text-foreground"><SelectValue placeholder="Selecione o motivo..." /></SelectTrigger>
+                <SelectTrigger className="bg-secondary/50 border-border text-foreground"><SelectValue placeholder="Selecione o motivo..." /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Breakdown">Quebra</SelectItem>
-                  <SelectItem value="Material Lack">Falta de Material</SelectItem>
+                  <SelectItem value="Quebra">Quebra</SelectItem>
+                  <SelectItem value="Falta de Material">Falta de Material</SelectItem>
                   <SelectItem value="Setup">Setup</SelectItem>
-                  <SelectItem value="Other">Outro</SelectItem>
+                  <SelectItem value="Manutenção">Manutenção</SelectItem>
+                  <SelectItem value="Outro">Outro</SelectItem>
                 </SelectContent>
               </Select>
               <Button onClick={reportDowntime} disabled={!stopReason} variant="destructive" className="w-full">

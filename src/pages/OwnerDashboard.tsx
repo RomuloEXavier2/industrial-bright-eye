@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Share2, TrendingUp, Activity, CheckCircle, DollarSign, AlertTriangle } from 'lucide-react';
+import { Share2, TrendingUp, Activity, CheckCircle, AlertTriangle } from 'lucide-react';
 import { calculatePlantOEE, oeeColor, type PlantOEE } from '@/hooks/useOEE';
 
 export default function OwnerDashboard() {
@@ -10,6 +10,11 @@ export default function OwnerDashboard() {
 
   useEffect(() => {
     calculatePlantOEE().then(setData);
+    const channel = supabase.channel('owner-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'apontamentos' }, () => calculatePlantOEE().then(setData))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'eventos_parada' }, () => calculatePlantOEE().then(setData))
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   if (!data) return <div className="flex items-center justify-center min-h-[50vh]"><span className="text-muted-foreground font-mono">Carregando...</span></div>;
@@ -43,10 +48,9 @@ _Industrial Monitor_`;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold font-mono text-foreground">VISÃO DO DONO</h1>
+      <h1 className="text-2xl font-bold font-mono text-foreground">VISÃO EXECUTIVA</h1>
 
-      {/* Main OEE */}
-      <Card className="bg-card border-border">
+      <Card className="glass rounded-2xl">
         <CardContent className="pt-8 pb-8 text-center">
           <p className="text-xs font-mono text-muted-foreground tracking-widest">OEE DA PLANTA</p>
           <p className={`text-7xl font-bold font-mono ${oeeClr} mt-2`}>{data.oee.toFixed(1)}%</p>
@@ -70,26 +74,25 @@ _Industrial Monitor_`;
         </CardContent>
       </Card>
 
-      {/* Financial */}
       <div className="grid grid-cols-2 gap-4">
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">RECEITA EST.</CardTitle></CardHeader>
           <CardContent><p className="text-2xl font-bold font-mono text-primary">R${data.estimatedRevenue.toFixed(0)}</p></CardContent>
         </Card>
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">CUSTO EST.</CardTitle></CardHeader>
           <CardContent><p className="text-2xl font-bold font-mono text-destructive">R${data.estimatedCost.toFixed(0)}</p></CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">LUCRO EST.</CardTitle></CardHeader>
           <CardContent>
             <p className={`text-2xl font-bold font-mono ${profit >= 0 ? 'text-primary' : 'text-destructive'}`}>R${profit.toFixed(0)}</p>
           </CardContent>
         </Card>
-        <Card className="bg-card border-border border-destructive/30">
+        <Card className="glass rounded-2xl border-destructive/30">
           <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-destructive flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> CUSTO INATIVIDADE</CardTitle></CardHeader>
           <CardContent>
             <p className="text-2xl font-bold font-mono text-destructive">R${data.costOfInactivity.toFixed(0)}</p>
@@ -97,21 +100,20 @@ _Industrial Monitor_`;
         </Card>
       </div>
 
-      {/* Production stats */}
       <div className="grid grid-cols-3 gap-4">
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardContent className="pt-4 text-center">
             <p className="text-xs font-mono text-muted-foreground">BOAS</p>
             <p className="text-xl font-bold font-mono text-primary">{data.totalOk}</p>
           </CardContent>
         </Card>
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardContent className="pt-4 text-center">
             <p className="text-xs font-mono text-muted-foreground">DEFEITOS</p>
             <p className="text-xl font-bold font-mono text-destructive">{data.totalNok}</p>
           </CardContent>
         </Card>
-        <Card className="bg-card border-border">
+        <Card className="glass rounded-2xl">
           <CardContent className="pt-4 text-center">
             <p className="text-xs font-mono text-muted-foreground">PARADA</p>
             <p className="text-xl font-bold font-mono text-accent">{data.totalDowntimeMin.toFixed(0)}m</p>
@@ -119,7 +121,7 @@ _Industrial Monitor_`;
         </Card>
       </div>
 
-      <Card className="bg-card border-border">
+      <Card className="glass rounded-2xl">
         <CardContent className="pt-4 text-center">
           <p className="text-xs font-mono text-muted-foreground">PRINCIPAL MOTIVO DE PARADA</p>
           <p className="text-lg font-bold font-mono text-accent mt-1">{data.topDowntimeReason}</p>

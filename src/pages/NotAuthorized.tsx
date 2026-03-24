@@ -8,20 +8,20 @@ export default function NotAuthorized() {
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-md border-border bg-card text-center">
+      <Card className="w-full max-w-md glass-strong rounded-2xl text-center">
         <CardContent className="p-8 space-y-6">
-          <div className="mx-auto w-20 h-20 rounded-xl bg-destructive/10 flex items-center justify-center">
+          <div className="mx-auto w-20 h-20 rounded-2xl bg-destructive/10 flex items-center justify-center">
             <ShieldX className="w-10 h-10 text-destructive" />
           </div>
           <div className="space-y-2">
             <h1 className="text-3xl font-bold font-mono text-card-foreground">403</h1>
-            <p className="text-lg text-muted-foreground">Access Denied</p>
+            <p className="text-lg text-muted-foreground">Acesso Negado</p>
             <p className="text-sm text-muted-foreground">
-              You do not have permission to access this page. Contact your administrator to request access.
+              Você não tem permissão para acessar esta página. Entre em contato com o administrador para solicitar acesso.
             </p>
           </div>
           <Button onClick={() => navigate('/')} className="w-full">
-            Return to Dashboard
+            Voltar ao Painel
           </Button>
         </CardContent>
       </Card>

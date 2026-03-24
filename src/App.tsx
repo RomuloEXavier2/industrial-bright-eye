@@ -19,7 +19,7 @@ const queryClient = new QueryClient();
 
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles: string[] }) {
   const { user, loading, roles } = useAuth();
-  if (loading) return <div className="flex items-center justify-center min-h-screen bg-background"><span className="text-muted-foreground font-mono">Loading...</span></div>;
+  if (loading) return <div className="flex items-center justify-center min-h-screen bg-background"><span className="text-muted-foreground font-mono">Carregando...</span></div>;
   if (!user) return <Navigate to="/auth" replace />;
   if (allowedRoles.length > 0 && !allowedRoles.some(r => roles.includes(r as any))) {
     return <Navigate to="/not-authorized" replace />;

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Factory, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -17,9 +18,14 @@ export default function Auth() {
   const [fullName, setFullName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showResend, setShowResend] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const { signIn, signUp } = useAuth();
 
-  if (loading) return <div className="flex items-center justify-center min-h-screen bg-background"><div className="text-muted-foreground">Loading...</div></div>;
+  if (loading) return (
+    <div className="flex items-center justify-center min-h-screen bg-background">
+      <div className="text-muted-foreground font-mono">Carregando...</div>
+    </div>
+  );
   if (user) return <Navigate to="/" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,7 +40,7 @@ export default function Auth() {
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success('Password reset email sent! Check your inbox.');
+        toast.success('E-mail de recuperação enviado! Verifique sua caixa de entrada.');
       }
       return;
     }
@@ -45,8 +51,14 @@ export default function Auth() {
       if (error) {
         if (error.message?.includes('Email not confirmed')) {
           setShowResend(true);
+          toast.error('E-mail não confirmado. Por favor, verifique sua caixa de entrada ou reenvie o e-mail de confirmação.');
+        } else if (error.message?.includes('Invalid login credentials')) {
+          toast.error('Credenciais inválidas. Verifique seu e-mail e senha.');
+        } else {
+          toast.error(error.message);
         }
-        toast.error(error.message);
+      } else {
+        toast.success('Login realizado com sucesso!');
       }
     } else {
       const { error } = await signUp(email, password, fullName);
@@ -54,7 +66,7 @@ export default function Auth() {
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success('Account created! Check your email to confirm.');
+        toast.success('Conta criada! Verifique seu e-mail para confirmar o cadastro.');
         setShowResend(true);
       }
     }
@@ -62,74 +74,82 @@ export default function Auth() {
 
   const handleResendConfirmation = async () => {
     if (!email) {
-      toast.error('Enter your email first');
+      toast.error('Digite seu e-mail primeiro');
       return;
     }
     const { error } = await supabase.auth.resend({ type: 'signup', email });
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success('Confirmation email resent! Check your inbox.');
+      toast.success('E-mail de confirmação reenviado! Verifique sua caixa de entrada.');
     }
   };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-md border-border bg-card">
+      <Card className="w-full max-w-md glass-strong rounded-2xl shadow-2xl">
         <CardHeader className="text-center space-y-4">
-          <div className="mx-auto w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center">
+          <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center status-glow-active">
             <Factory className="w-8 h-8 text-primary" />
           </div>
           <CardTitle className="text-2xl font-bold text-card-foreground">
             Industrial Monitor
           </CardTitle>
           <p className="text-muted-foreground text-sm">
-            {mode === 'login' ? 'Sign in to your account' : mode === 'signup' ? 'Create a new account' : 'Reset your password'}
+            {mode === 'login' ? 'Acesse sua conta' : mode === 'signup' ? 'Crie uma nova conta' : 'Recupere sua senha'}
           </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'signup' && (
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-secondary-foreground">Full Name</Label>
-                <Input id="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="John Doe" className="bg-secondary border-border text-foreground" />
+                <Label htmlFor="name" className="text-secondary-foreground">Nome Completo</Label>
+                <Input id="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="João Silva" className="bg-secondary/50 border-border text-foreground" />
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-secondary-foreground">Email</Label>
-              <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" required className="bg-secondary border-border text-foreground" />
+              <Label htmlFor="email" className="text-secondary-foreground">E-mail</Label>
+              <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@empresa.com" required className="bg-secondary/50 border-border text-foreground" />
             </div>
             {mode !== 'forgot' && (
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-secondary-foreground">Password</Label>
-                <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} className="bg-secondary border-border text-foreground" />
+                <Label htmlFor="password" className="text-secondary-foreground">Senha</Label>
+                <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} className="bg-secondary/50 border-border text-foreground" />
               </div>
             )}
-            <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? 'Processing...' : mode === 'login' ? 'Sign In' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
+
+            {mode === 'login' && (
+              <div className="flex items-center gap-2">
+                <Checkbox id="remember" checked={rememberMe} onCheckedChange={(c) => setRememberMe(!!c)} />
+                <Label htmlFor="remember" className="text-sm text-muted-foreground cursor-pointer">Lembrar de mim</Label>
+              </div>
+            )}
+
+            <Button type="submit" className="w-full h-12 text-base" disabled={submitting}>
+              {submitting ? 'Processando...' : mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Criar Conta' : 'Enviar Link de Recuperação'}
             </Button>
           </form>
 
           {mode === 'login' && (
             <button onClick={() => setMode('forgot')} className="block w-full text-center mt-3 text-xs text-muted-foreground hover:text-primary transition-colors">
-              Forgot your password?
+              Esqueci minha senha
             </button>
           )}
 
           {showResend && mode !== 'forgot' && (
             <Button variant="outline" size="sm" onClick={handleResendConfirmation} className="w-full mt-3 text-xs">
-              Resend Confirmation Email
+              Reenviar E-mail de Confirmação
             </Button>
           )}
 
           <div className="mt-4 text-center">
             {mode === 'forgot' ? (
               <button onClick={() => setMode('login')} className="text-sm text-primary hover:underline inline-flex items-center gap-1">
-                <ArrowLeft className="h-3 w-3" /> Back to Sign In
+                <ArrowLeft className="h-3 w-3" /> Voltar para Login
               </button>
             ) : (
               <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setShowResend(false); }} className="text-sm text-primary hover:underline">
-                {mode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
+                {mode === 'login' ? 'Não tem conta? Cadastre-se' : 'Já tem conta? Entrar'}
               </button>
             )}
           </div>
