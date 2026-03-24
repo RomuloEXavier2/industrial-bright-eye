@@ -1,4 +1,4 @@
-import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle } from 'lucide-react';
+import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle, Users } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -13,6 +13,7 @@ const navItems = [
   { title: 'Gestão', url: '/management', icon: BarChart3, roles: ['admin', 'engineer', 'support'] },
   { title: 'Visão Executiva', url: '/owner', icon: Crown, roles: ['admin', 'owner', 'support'] },
   { title: 'Meu Perfil', url: '/profile', icon: UserCircle, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
+  { title: 'Gerenciar Usuários', url: '/users', icon: Users, roles: ['admin', 'support'] },
 ];
 
 export function AppSidebar() {
