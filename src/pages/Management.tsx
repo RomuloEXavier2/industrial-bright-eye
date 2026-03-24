@@ -4,11 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Printer, AlertTriangle } from 'lucide-react';
+import { calculatePlantOEE } from '@/hooks/useOEE';
 
 // ---- Parts Management ----
 function PartsTab() {
@@ -19,9 +20,11 @@ function PartsTab() {
   const [form, setForm] = useState({ sku: '', name: '', standard_cycle_time_seconds: 60, material_cost: 0, supplier_id: '' });
 
   const load = async () => {
-    const { data } = await supabase.from('catalogo_pecas').select('*, fornecedores(name)').order('name');
+    const [{ data }, { data: s }] = await Promise.all([
+      supabase.from('catalogo_pecas').select('*, fornecedores(name)').order('name'),
+      supabase.from('fornecedores').select('id, name'),
+    ]);
     if (data) setParts(data);
-    const { data: s } = await supabase.from('fornecedores').select('id, name');
     if (s) setSuppliers(s);
   };
   useEffect(() => { load(); }, []);
@@ -38,31 +41,31 @@ function PartsTab() {
       const { error } = await supabase.from('catalogo_pecas').insert(payload);
       if (error) { toast.error(error.message); return; }
     }
-    toast.success('Saved!');
+    toast.success('Salvo!');
     setDialogOpen(false);
     load();
   };
 
   const remove = async (id: string) => {
     await supabase.from('catalogo_pecas').delete().eq('id', id);
-    toast.success('Deleted');
+    toast.success('Removido');
     load();
   };
 
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="font-mono text-lg text-foreground">Parts Catalog</h2>
-        <Button onClick={openNew} size="sm"><Plus className="h-4 w-4 mr-1" /> Add Part</Button>
+        <h2 className="font-mono text-lg text-foreground">Catálogo de Peças</h2>
+        <Button onClick={openNew} size="sm"><Plus className="h-4 w-4 mr-1" /> Adicionar Peça</Button>
       </div>
       <div className="rounded-lg border border-border overflow-auto">
         <Table>
           <TableHeader><TableRow className="border-border">
             <TableHead className="text-muted-foreground font-mono">SKU</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Name</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Cycle (s)</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Cost</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Supplier</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Nome</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Ciclo (s)</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Custo Mat.</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Fornecedor</TableHead>
             <TableHead></TableHead>
           </TableRow></TableHeader>
           <TableBody>
@@ -85,17 +88,17 @@ function PartsTab() {
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="bg-card border-border">
-          <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editPart ? 'Edit Part' : 'New Part'}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editPart ? 'Editar Peça' : 'Nova Peça'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Input placeholder="SKU" value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Input placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Input type="number" placeholder="Cycle time (s)" value={form.standard_cycle_time_seconds} onChange={e => setForm({ ...form, standard_cycle_time_seconds: +e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Input type="number" placeholder="Material cost" value={form.material_cost} onChange={e => setForm({ ...form, material_cost: +e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input type="number" placeholder="Tempo ciclo (s)" value={form.standard_cycle_time_seconds} onChange={e => setForm({ ...form, standard_cycle_time_seconds: +e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input type="number" placeholder="Custo material" value={form.material_cost} onChange={e => setForm({ ...form, material_cost: +e.target.value })} className="bg-secondary border-border text-foreground" />
             <Select value={form.supplier_id} onValueChange={v => setForm({ ...form, supplier_id: v })}>
-              <SelectTrigger className="bg-secondary border-border text-foreground"><SelectValue placeholder="Select supplier..." /></SelectTrigger>
+              <SelectTrigger className="bg-secondary border-border text-foreground"><SelectValue placeholder="Selecione fornecedor..." /></SelectTrigger>
               <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
             </Select>
-            <Button onClick={save} className="w-full">Save</Button>
+            <Button onClick={save} className="w-full">Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -125,29 +128,29 @@ function SuppliersTab() {
     } else {
       await supabase.from('fornecedores').insert(form);
     }
-    toast.success('Saved!');
+    toast.success('Salvo!');
     setDialogOpen(false);
     load();
   };
 
   const remove = async (id: string) => {
     await supabase.from('fornecedores').delete().eq('id', id);
-    toast.success('Deleted');
+    toast.success('Removido');
     load();
   };
 
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="font-mono text-lg text-foreground">Suppliers</h2>
-        <Button onClick={openNew} size="sm"><Plus className="h-4 w-4 mr-1" /> Add Supplier</Button>
+        <h2 className="font-mono text-lg text-foreground">Fornecedores</h2>
+        <Button onClick={openNew} size="sm"><Plus className="h-4 w-4 mr-1" /> Adicionar Fornecedor</Button>
       </div>
       <div className="rounded-lg border border-border overflow-auto">
         <Table>
           <TableHeader><TableRow className="border-border">
-            <TableHead className="text-muted-foreground font-mono">Name</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Contact</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Lead Time (days)</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Nome</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Contato</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Lead Time (dias)</TableHead>
             <TableHead></TableHead>
           </TableRow></TableHeader>
           <TableBody>
@@ -168,12 +171,12 @@ function SuppliersTab() {
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="bg-card border-border">
-          <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editItem ? 'Edit Supplier' : 'New Supplier'}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editItem ? 'Editar Fornecedor' : 'Novo Fornecedor'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Input placeholder="Contact info" value={form.contact_info} onChange={e => setForm({ ...form, contact_info: e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Input type="number" placeholder="Lead time (days)" value={form.lead_time_days} onChange={e => setForm({ ...form, lead_time_days: +e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Button onClick={save} className="w-full">Save</Button>
+            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input placeholder="Contato" value={form.contact_info} onChange={e => setForm({ ...form, contact_info: e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input type="number" placeholder="Lead time (dias)" value={form.lead_time_days} onChange={e => setForm({ ...form, lead_time_days: +e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Button onClick={save} className="w-full">Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -203,7 +206,7 @@ function MachinesTab() {
     } else {
       await supabase.from('unidades_producao').insert(form);
     }
-    toast.success('Saved!');
+    toast.success('Salvo!');
     setDialogOpen(false);
     load();
   };
@@ -211,17 +214,17 @@ function MachinesTab() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="font-mono text-lg text-foreground">Machines</h2>
-        <Button onClick={openNew} size="sm"><Plus className="h-4 w-4 mr-1" /> Add Machine</Button>
+        <h2 className="font-mono text-lg text-foreground">Máquinas</h2>
+        <Button onClick={openNew} size="sm"><Plus className="h-4 w-4 mr-1" /> Adicionar Máquina</Button>
       </div>
       <div className="rounded-lg border border-border overflow-auto">
         <Table>
           <TableHeader><TableRow className="border-border">
-            <TableHead className="text-muted-foreground font-mono">Name</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Type</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Goal/hr</TableHead>
-            <TableHead className="text-muted-foreground font-mono">OEE Target</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Cost/hr</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Nome</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Tipo</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Meta/hr</TableHead>
+            <TableHead className="text-muted-foreground font-mono">OEE Alvo</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Custo/hr</TableHead>
             <TableHead></TableHead>
           </TableRow></TableHeader>
           <TableBody>
@@ -243,9 +246,9 @@ function MachinesTab() {
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="bg-card border-border">
-          <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editItem ? 'Edit Machine' : 'New Machine'}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editItem ? 'Editar Máquina' : 'Nova Máquina'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary border-border text-foreground" />
             <Select value={form.type} onValueChange={v => setForm({ ...form, type: v })}>
               <SelectTrigger className="bg-secondary border-border text-foreground"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -254,10 +257,10 @@ function MachinesTab() {
                 <SelectItem value="guilhotina">Guilhotina</SelectItem>
               </SelectContent>
             </Select>
-            <Input type="number" placeholder="Hourly goal" value={form.hourly_goal} onChange={e => setForm({ ...form, hourly_goal: +e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Input type="number" placeholder="OEE Target %" value={form.current_oe_target} onChange={e => setForm({ ...form, current_oe_target: +e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Input type="number" placeholder="Machine cost/hr (R$)" value={form.hourly_machine_cost} onChange={e => setForm({ ...form, hourly_machine_cost: +e.target.value })} className="bg-secondary border-border text-foreground" />
-            <Button onClick={save} className="w-full">Save</Button>
+            <Input type="number" placeholder="Meta por hora" value={form.hourly_goal} onChange={e => setForm({ ...form, hourly_goal: +e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input type="number" placeholder="OEE Alvo %" value={form.current_oe_target} onChange={e => setForm({ ...form, current_oe_target: +e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Input type="number" placeholder="Custo máquina/hr (R$)" value={form.hourly_machine_cost} onChange={e => setForm({ ...form, hourly_machine_cost: +e.target.value })} className="bg-secondary border-border text-foreground" />
+            <Button onClick={save} className="w-full">Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -265,7 +268,7 @@ function MachinesTab() {
   );
 }
 
-// ---- Production History ----
+// ---- Production History with PDF ----
 function HistoryTab() {
   const [records, setRecords] = useState<any[]>([]);
   const [dateFrom, setDateFrom] = useState('');
@@ -280,23 +283,65 @@ function HistoryTab() {
   };
   useEffect(() => { load(); }, []);
 
+  const printPDF = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    const rows = records.map(r => `
+      <tr>
+        <td>${r.unidades_producao?.name ?? '—'}</td>
+        <td>${r.catalogo_pecas?.sku ?? '—'}</td>
+        <td>${r.qty_ok}</td>
+        <td>${r.qty_nok}</td>
+        <td>${r.efficiency_percentage ? Number(r.efficiency_percentage).toFixed(1) + '%' : '—'}</td>
+        <td>${new Date(r.start_time).toLocaleString('pt-BR')}</td>
+      </tr>
+    `).join('');
+
+    printWindow.document.write(`
+      <html><head><title>Histórico de Produção</title>
+      <style>
+        body { font-family: 'Courier New', monospace; background: #fff; color: #000; padding: 20px; }
+        h1 { font-size: 18px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
+        th, td { border: 1px solid #333; padding: 6px 8px; text-align: left; }
+        th { background: #222; color: #fff; }
+        .meta { font-size: 11px; color: #666; margin-top: 4px; }
+        @media print { body { padding: 0; } }
+      </style></head><body>
+        <h1>RELATÓRIO DE PRODUÇÃO — INDUSTRIAL MONITOR</h1>
+        <p class="meta">Gerado em: ${new Date().toLocaleString('pt-BR')}${dateFrom ? ` | De: ${dateFrom}` : ''}${dateTo ? ` | Até: ${dateTo}` : ''}</p>
+        <table>
+          <thead><tr><th>Máquina</th><th>Peça</th><th>OK</th><th>NOK</th><th>Eficiência</th><th>Data</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </body></html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
   return (
     <div className="space-y-4">
-      <h2 className="font-mono text-lg text-foreground">Production History</h2>
+      <div className="flex justify-between items-center flex-wrap gap-2">
+        <h2 className="font-mono text-lg text-foreground">Histórico de Produção</h2>
+        <Button onClick={printPDF} variant="outline" size="sm" className="border-border">
+          <Printer className="h-4 w-4 mr-1" /> Imprimir PDF
+        </Button>
+      </div>
       <div className="flex gap-2 flex-wrap">
         <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-auto bg-secondary border-border text-foreground" />
         <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-auto bg-secondary border-border text-foreground" />
-        <Button onClick={load} variant="outline" className="border-border">Filter</Button>
+        <Button onClick={load} variant="outline" className="border-border">Filtrar</Button>
       </div>
       <div className="rounded-lg border border-border overflow-auto">
         <Table>
           <TableHeader><TableRow className="border-border">
-            <TableHead className="text-muted-foreground font-mono">Machine</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Part</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Máquina</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Peça</TableHead>
             <TableHead className="text-muted-foreground font-mono">OK</TableHead>
             <TableHead className="text-muted-foreground font-mono">NOK</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Efficiency</TableHead>
-            <TableHead className="text-muted-foreground font-mono">Date</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Eficiência</TableHead>
+            <TableHead className="text-muted-foreground font-mono">Data</TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {records.map(r => (
@@ -306,7 +351,7 @@ function HistoryTab() {
                 <TableCell className="font-mono text-primary">{r.qty_ok}</TableCell>
                 <TableCell className="font-mono text-destructive">{r.qty_nok}</TableCell>
                 <TableCell className="font-mono text-foreground">{r.efficiency_percentage ? `${Number(r.efficiency_percentage).toFixed(1)}%` : '—'}</TableCell>
-                <TableCell className="font-mono text-muted-foreground text-xs">{new Date(r.start_time).toLocaleString()}</TableCell>
+                <TableCell className="font-mono text-muted-foreground text-xs">{new Date(r.start_time).toLocaleString('pt-BR')}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -316,21 +361,80 @@ function HistoryTab() {
   );
 }
 
+// ---- Cost of Inactivity Tab ----
+function CostTab() {
+  const [data, setData] = useState<any>(null);
+
+  useEffect(() => {
+    calculatePlantOEE().then(setData);
+  }, []);
+
+  if (!data) return <p className="text-muted-foreground font-mono text-center py-8">Carregando...</p>;
+
+  return (
+    <div className="space-y-4">
+      <h2 className="font-mono text-lg text-foreground">Custo de Inatividade</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-card border-destructive/30">
+          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-destructive flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> CUSTO TOTAL PARADA</CardTitle></CardHeader>
+          <CardContent><p className="text-3xl font-bold font-mono text-destructive">R${data.costOfInactivity.toFixed(0)}</p></CardContent>
+        </Card>
+        <Card className="bg-card border-border">
+          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">TEMPO TOTAL PARADO</CardTitle></CardHeader>
+          <CardContent><p className="text-3xl font-bold font-mono text-accent">{data.totalDowntimeMin.toFixed(0)} min</p></CardContent>
+        </Card>
+        <Card className="bg-card border-border">
+          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">PRINCIPAL MOTIVO</CardTitle></CardHeader>
+          <CardContent><p className="text-2xl font-bold font-mono text-foreground">{data.topDowntimeReason}</p></CardContent>
+        </Card>
+      </div>
+
+      <Card className="bg-card border-border">
+        <CardHeader><CardTitle className="font-mono text-sm text-card-foreground">Detalhamento por Máquina</CardTitle></CardHeader>
+        <CardContent>
+          <div className="rounded-lg border border-border overflow-auto">
+            <Table>
+              <TableHeader><TableRow className="border-border">
+                <TableHead className="text-muted-foreground font-mono">Máquina</TableHead>
+                <TableHead className="text-muted-foreground font-mono">Parada (min)</TableHead>
+                <TableHead className="text-muted-foreground font-mono">Custo (R$)</TableHead>
+                <TableHead className="text-muted-foreground font-mono">OEE</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {data.machineOEEs?.map((m: any) => (
+                  <TableRow key={m.machineId} className="border-border">
+                    <TableCell className="font-mono text-foreground">{m.machineId.slice(0, 8)}...</TableCell>
+                    <TableCell className="font-mono text-accent">{m.downtimeMin.toFixed(0)}</TableCell>
+                    <TableCell className="font-mono text-destructive">R${m.costOfInactivity.toFixed(0)}</TableCell>
+                    <TableCell className="font-mono text-foreground">{m.oee.toFixed(1)}%</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function Management() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold font-mono text-foreground">GESTÃO & ENGENHARIA</h1>
       <Tabs defaultValue="machines" className="space-y-4">
-        <TabsList className="bg-muted">
-          <TabsTrigger value="machines" className="font-mono data-[state=active]:bg-card">Machines</TabsTrigger>
-          <TabsTrigger value="parts" className="font-mono data-[state=active]:bg-card">Parts</TabsTrigger>
-          <TabsTrigger value="suppliers" className="font-mono data-[state=active]:bg-card">Suppliers</TabsTrigger>
-          <TabsTrigger value="history" className="font-mono data-[state=active]:bg-card">History</TabsTrigger>
+        <TabsList className="bg-muted flex-wrap">
+          <TabsTrigger value="machines" className="font-mono data-[state=active]:bg-card">Máquinas</TabsTrigger>
+          <TabsTrigger value="parts" className="font-mono data-[state=active]:bg-card">Peças</TabsTrigger>
+          <TabsTrigger value="suppliers" className="font-mono data-[state=active]:bg-card">Fornecedores</TabsTrigger>
+          <TabsTrigger value="history" className="font-mono data-[state=active]:bg-card">Histórico</TabsTrigger>
+          <TabsTrigger value="costs" className="font-mono data-[state=active]:bg-card">Custos</TabsTrigger>
         </TabsList>
         <TabsContent value="machines"><MachinesTab /></TabsContent>
         <TabsContent value="parts"><PartsTab /></TabsContent>
         <TabsContent value="suppliers"><SuppliersTab /></TabsContent>
         <TabsContent value="history"><HistoryTab /></TabsContent>
+        <TabsContent value="costs"><CostTab /></TabsContent>
       </Tabs>
     </div>
   );
