@@ -38,6 +38,7 @@ const AppRoutes = () => (
     <Route path="/management" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'support']}><Management /></ProtectedRoute>} />
     <Route path="/owner" element={<ProtectedRoute allowedRoles={['admin', 'owner', 'support']}><OwnerDashboard /></ProtectedRoute>} />
     <Route path="/profile" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'operator', 'owner', 'support']}><Profile /></ProtectedRoute>} />
+    <Route path="/users" element={<ProtectedRoute allowedRoles={['admin', 'support']}><UserManagement /></ProtectedRoute>} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );

@@ -13,6 +13,7 @@ const navItems = [
   { title: 'Gestão', url: '/management', icon: BarChart3, roles: ['admin', 'engineer', 'support'] },
   { title: 'Visão Executiva', url: '/owner', icon: Crown, roles: ['admin', 'owner', 'support'] },
   { title: 'Meu Perfil', url: '/profile', icon: UserCircle, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
+  { title: 'Gerenciar Usuários', url: '/users', icon: Users, roles: ['admin', 'support'] },
 ];
 
 export function AppSidebar() {
