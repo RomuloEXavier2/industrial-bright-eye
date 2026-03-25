@@ -76,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const r = data ? data.map(r => r.role as AppRole) : [];
     console.log('[Auth] Roles encontradas:', r);
     setRoles(r);
+    if (r.length > 0) localStorage.setItem('cached_roles', JSON.stringify(r));
     return r;
   };
 
