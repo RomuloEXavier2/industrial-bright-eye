@@ -56,10 +56,14 @@ async function ensureRoleExists(userId: string) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // Optimistic UI: read from localStorage first
+  const cachedRoles = (() => { try { const r = localStorage.getItem('cached_roles'); return r ? JSON.parse(r) as AppRole[] : []; } catch { return []; } })();
+  const cachedName = localStorage.getItem('cached_fullName');
+
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [roles, setRoles] = useState<AppRole[]>([]);
-  const [fullName, setFullName] = useState<string | null>(null);
+  const [roles, setRoles] = useState<AppRole[]>(cachedRoles);
+  const [fullName, setFullName] = useState<string | null>(cachedName);
   const [loading, setLoading] = useState(true);
 
   const fetchRoles = async (userId: string): Promise<AppRole[]> => {
