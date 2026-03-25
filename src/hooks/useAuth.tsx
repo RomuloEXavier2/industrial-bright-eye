@@ -56,10 +56,14 @@ async function ensureRoleExists(userId: string) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // Optimistic UI: read from localStorage first
+  const cachedRoles = (() => { try { const r = localStorage.getItem('cached_roles'); return r ? JSON.parse(r) as AppRole[] : []; } catch { return []; } })();
+  const cachedName = localStorage.getItem('cached_fullName');
+
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [roles, setRoles] = useState<AppRole[]>([]);
-  const [fullName, setFullName] = useState<string | null>(null);
+  const [roles, setRoles] = useState<AppRole[]>(cachedRoles);
+  const [fullName, setFullName] = useState<string | null>(cachedName);
   const [loading, setLoading] = useState(true);
 
   const fetchRoles = async (userId: string): Promise<AppRole[]> => {
@@ -72,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const r = data ? data.map(r => r.role as AppRole) : [];
     console.log('[Auth] Roles encontradas:', r);
     setRoles(r);
+    if (r.length > 0) localStorage.setItem('cached_roles', JSON.stringify(r));
     return r;
   };
 
@@ -86,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data) {
       console.log('[Auth] Perfil encontrado:', data.full_name);
       setFullName(data.full_name);
+      if (data.full_name) localStorage.setItem('cached_fullName', data.full_name);
     }
   };
 

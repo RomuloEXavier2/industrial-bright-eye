@@ -156,6 +156,12 @@ export default function Auth() {
               </button>
             )}
           </div>
+          <button
+            onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.reload(); }}
+            className="block w-full text-center mt-4 text-xs text-muted-foreground/60 hover:text-destructive transition-colors"
+          >
+            Limpar Cache e Sair
+          </button>
         </CardContent>
       </Card>
     </div>
