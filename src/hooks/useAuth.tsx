@@ -91,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data) {
       console.log('[Auth] Perfil encontrado:', data.full_name);
       setFullName(data.full_name);
+      if (data.full_name) localStorage.setItem('cached_fullName', data.full_name);
     }
   };
 
