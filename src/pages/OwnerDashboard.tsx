@@ -42,7 +42,7 @@ export default function OwnerDashboard() {
 🚫 Custo Inatividade: R$${data.costOfInactivity.toFixed(0)}
 📊 Lucro Est.: R$${profit.toFixed(0)}
 ━━━━━━━━━━━━━━━
-_Industrial Monitor_`;
+_MYND Monitor_`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   };
 

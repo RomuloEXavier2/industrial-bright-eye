@@ -1,4 +1,4 @@
-import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle, Users } from 'lucide-react';
+import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle, Users, Cpu } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 
 const navItems = [
   { title: 'Painel TV', url: '/', icon: Monitor, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
+  { title: 'Digital Twin', url: '/twin', icon: Cpu, roles: ['admin', 'engineer', 'owner', 'support'] },
   { title: 'Terminal Operador', url: '/operator', icon: Wrench, roles: ['admin', 'operator'] },
   { title: 'Gestão', url: '/management', icon: BarChart3, roles: ['admin', 'engineer', 'support'] },
   { title: 'Visão Executiva', url: '/owner', icon: Crown, roles: ['admin', 'owner', 'support'] },
@@ -31,7 +32,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel className="gap-2">
             <Factory className="h-4 w-4 text-primary" />
-            {!collapsed && <span className="font-bold text-primary">IndMonitor</span>}
+            {!collapsed && <span className="font-bold text-primary tracking-tight">MYND Monitor</span>}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>

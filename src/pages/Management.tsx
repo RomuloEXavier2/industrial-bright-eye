@@ -103,15 +103,32 @@ function PartsTab() {
         <DialogContent className="glass-strong rounded-2xl">
           <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editPart ? 'Editar Peça' : 'Nova Peça'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="SKU" value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="Tempo ciclo (s)" value={form.standard_cycle_time_seconds} onChange={e => setForm({ ...form, standard_cycle_time_seconds: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="Custo material" value={form.material_cost} onChange={e => setForm({ ...form, material_cost: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Select value={form.supplier_id} onValueChange={v => setForm({ ...form, supplier_id: v })}>
-              <SelectTrigger className="bg-secondary/50 border-border text-foreground"><SelectValue placeholder="Selecione fornecedor..." /></SelectTrigger>
-              <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-            </Select>
-            <Button onClick={save} className="w-full">Salvar</Button>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">SKU</label>
+              <Input value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+              {!form.sku && <p className="text-[10px] text-destructive">Campo obrigatório</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">NOME DA PEÇA</label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+              {!form.name && <p className="text-[10px] text-destructive">Campo obrigatório</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">TEMPO CICLO (SEGUNDOS)</label>
+              <Input type="number" value={form.standard_cycle_time_seconds} onChange={e => setForm({ ...form, standard_cycle_time_seconds: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">CUSTO MATERIAL (R$)</label>
+              <Input type="number" value={form.material_cost} onChange={e => setForm({ ...form, material_cost: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">FORNECEDOR</label>
+              <Select value={form.supplier_id} onValueChange={v => setForm({ ...form, supplier_id: v })}>
+                <SelectTrigger className="bg-secondary/50 border-border text-foreground"><SelectValue placeholder="Selecione fornecedor..." /></SelectTrigger>
+                <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <Button onClick={save} className="w-full" disabled={!form.sku || !form.name}>Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -185,10 +202,20 @@ function SuppliersTab() {
         <DialogContent className="glass-strong rounded-2xl">
           <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editItem ? 'Editar Fornecedor' : 'Novo Fornecedor'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input placeholder="Contato" value={form.contact_info} onChange={e => setForm({ ...form, contact_info: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="Lead time (dias)" value={form.lead_time_days} onChange={e => setForm({ ...form, lead_time_days: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Button onClick={save} className="w-full">Salvar</Button>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">NOME DO FORNECEDOR</label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+              {!form.name && <p className="text-[10px] text-destructive">Campo obrigatório</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">CONTATO</label>
+              <Input value={form.contact_info} onChange={e => setForm({ ...form, contact_info: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">LEAD TIME (DIAS)</label>
+              <Input type="number" value={form.lead_time_days} onChange={e => setForm({ ...form, lead_time_days: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <Button onClick={save} className="w-full" disabled={!form.name}>Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -277,21 +304,37 @@ function MachinesTab() {
         <DialogContent className="glass-strong rounded-2xl">
           <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editItem ? 'Editar Máquina' : 'Nova Máquina'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Select value={form.type} onValueChange={v => setForm({ ...form, type: v })}>
-              <SelectTrigger className="bg-secondary/50 border-border text-foreground"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="prensa">Prensa</SelectItem>
-                <SelectItem value="cnc">CNC</SelectItem>
-                <SelectItem value="guilhotina">Guilhotina</SelectItem>
-                <SelectItem value="injetora">Injetora</SelectItem>
-                <SelectItem value="torno">Torno</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input type="number" placeholder="Meta por hora" value={form.hourly_goal} onChange={e => setForm({ ...form, hourly_goal: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="OEE Alvo %" value={form.current_oe_target} onChange={e => setForm({ ...form, current_oe_target: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="Custo máquina/hr (R$)" value={form.hourly_machine_cost} onChange={e => setForm({ ...form, hourly_machine_cost: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Button onClick={save} className="w-full">Salvar</Button>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">NOME DA MÁQUINA</label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+              {!form.name && <p className="text-[10px] text-destructive">Campo obrigatório</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">TIPO</label>
+              <Select value={form.type} onValueChange={v => setForm({ ...form, type: v })}>
+                <SelectTrigger className="bg-secondary/50 border-border text-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="prensa">Prensa</SelectItem>
+                  <SelectItem value="cnc">CNC</SelectItem>
+                  <SelectItem value="guilhotina">Guilhotina</SelectItem>
+                  <SelectItem value="injetora">Injetora</SelectItem>
+                  <SelectItem value="torno">Torno</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">META DE PRODUÇÃO (PEÇAS/HR)</label>
+              <Input type="number" value={form.hourly_goal} onChange={e => setForm({ ...form, hourly_goal: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">EFICIÊNCIA DESEJADA (%)</label>
+              <Input type="number" value={form.current_oe_target} onChange={e => setForm({ ...form, current_oe_target: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">CUSTO HORA (R$/HR)</label>
+              <Input type="number" value={form.hourly_machine_cost} onChange={e => setForm({ ...form, hourly_machine_cost: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <Button onClick={save} className="w-full" disabled={!form.name}>Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>

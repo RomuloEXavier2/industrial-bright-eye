@@ -64,6 +64,33 @@
   }
 }
 
+/* Animated mesh gradient background */
+.mesh-gradient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mesh-gradient-bg::before {
+  content: '';
+  position: absolute;
+  width: 120%;
+  height: 120%;
+  top: -10%;
+  left: -10%;
+  background:
+    radial-gradient(ellipse 600px 600px at 20% 30%, hsl(220 80% 30% / 0.15), transparent),
+    radial-gradient(ellipse 500px 500px at 70% 60%, hsl(142 60% 30% / 0.12), transparent),
+    radial-gradient(ellipse 400px 400px at 50% 80%, hsl(270 60% 30% / 0.1), transparent);
+  animation: mesh-drift 20s ease-in-out infinite alternate;
+}
+@keyframes mesh-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-3%, 2%) scale(1.05); }
+  100% { transform: translate(2%, -1%) scale(1); }
+}
+
 @layer utilities {
   .font-mono {
     font-family: var(--font-mono);
