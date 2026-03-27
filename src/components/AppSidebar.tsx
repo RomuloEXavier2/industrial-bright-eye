@@ -1,4 +1,4 @@
-import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle, Users } from 'lucide-react';
+import { Factory, Monitor, Wrench, BarChart3, Crown, LogOut, UserCircle, Users, Cpu } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/hooks/useAuth';
 import {
