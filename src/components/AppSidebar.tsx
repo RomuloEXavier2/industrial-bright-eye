@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 
 const navItems = [
   { title: 'Painel TV', url: '/', icon: Monitor, roles: ['admin', 'engineer', 'operator', 'owner', 'support'] },
+  { title: 'Digital Twin', url: '/twin', icon: Cpu, roles: ['admin', 'engineer', 'owner', 'support'] },
   { title: 'Terminal Operador', url: '/operator', icon: Wrench, roles: ['admin', 'operator'] },
   { title: 'Gestão', url: '/management', icon: BarChart3, roles: ['admin', 'engineer', 'support'] },
   { title: 'Visão Executiva', url: '/owner', icon: Crown, roles: ['admin', 'owner', 'support'] },
