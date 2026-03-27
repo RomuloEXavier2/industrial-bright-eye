@@ -202,10 +202,20 @@ function SuppliersTab() {
         <DialogContent className="glass-strong rounded-2xl">
           <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editItem ? 'Editar Fornecedor' : 'Novo Fornecedor'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input placeholder="Contato" value={form.contact_info} onChange={e => setForm({ ...form, contact_info: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="Lead time (dias)" value={form.lead_time_days} onChange={e => setForm({ ...form, lead_time_days: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Button onClick={save} className="w-full">Salvar</Button>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">NOME DO FORNECEDOR</label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+              {!form.name && <p className="text-[10px] text-destructive">Campo obrigatório</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">CONTATO</label>
+              <Input value={form.contact_info} onChange={e => setForm({ ...form, contact_info: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">LEAD TIME (DIAS)</label>
+              <Input type="number" value={form.lead_time_days} onChange={e => setForm({ ...form, lead_time_days: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <Button onClick={save} className="w-full" disabled={!form.name}>Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>
