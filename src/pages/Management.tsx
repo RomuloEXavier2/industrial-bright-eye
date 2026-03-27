@@ -103,15 +103,32 @@ function PartsTab() {
         <DialogContent className="glass-strong rounded-2xl">
           <DialogHeader><DialogTitle className="text-card-foreground font-mono">{editPart ? 'Editar Peça' : 'Nova Peça'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="SKU" value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="Tempo ciclo (s)" value={form.standard_cycle_time_seconds} onChange={e => setForm({ ...form, standard_cycle_time_seconds: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Input type="number" placeholder="Custo material" value={form.material_cost} onChange={e => setForm({ ...form, material_cost: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
-            <Select value={form.supplier_id} onValueChange={v => setForm({ ...form, supplier_id: v })}>
-              <SelectTrigger className="bg-secondary/50 border-border text-foreground"><SelectValue placeholder="Selecione fornecedor..." /></SelectTrigger>
-              <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-            </Select>
-            <Button onClick={save} className="w-full">Salvar</Button>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">SKU</label>
+              <Input value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+              {!form.sku && <p className="text-[10px] text-destructive">Campo obrigatório</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">NOME DA PEÇA</label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+              {!form.name && <p className="text-[10px] text-destructive">Campo obrigatório</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">TEMPO CICLO (SEGUNDOS)</label>
+              <Input type="number" value={form.standard_cycle_time_seconds} onChange={e => setForm({ ...form, standard_cycle_time_seconds: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">CUSTO MATERIAL (R$)</label>
+              <Input type="number" value={form.material_cost} onChange={e => setForm({ ...form, material_cost: +e.target.value })} className="bg-secondary/50 border-border text-foreground" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-muted-foreground">FORNECEDOR</label>
+              <Select value={form.supplier_id} onValueChange={v => setForm({ ...form, supplier_id: v })}>
+                <SelectTrigger className="bg-secondary/50 border-border text-foreground"><SelectValue placeholder="Selecione fornecedor..." /></SelectTrigger>
+                <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <Button onClick={save} className="w-full" disabled={!form.sku || !form.name}>Salvar</Button>
           </div>
         </DialogContent>
       </Dialog>
