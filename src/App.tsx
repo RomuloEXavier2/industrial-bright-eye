@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -17,6 +17,8 @@ import Profile from "./pages/Profile";
 import UserManagement from "./pages/UserManagement";
 import NotFound from "./pages/NotFound";
 
+const DigitalTwin = lazy(() => import("./pages/DigitalTwin"));
+
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles: string[] }) {
@@ -30,24 +32,28 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
     }
   }, [roles, user, loading]);
 
-  if (loading) return <div className="flex items-center justify-center min-h-screen bg-background"><span className="text-muted-foreground font-mono">Carregando...</span></div>;
+  if (loading) return <div className="flex items-center justify-center min-h-screen bg-background"><span className="text-muted-foreground font-mono animate-pulse">Carregando...</span></div>;
   if (!user) return <Navigate to="/auth" replace />;
 
-  // If roles empty and timed out, force through with cached roles or default access
   if (roles.length === 0 && !timedOut) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
-        <span className="text-muted-foreground font-mono">Verificando permissões...</span>
+        <span className="text-muted-foreground font-mono animate-pulse">Verificando permissões...</span>
       </div>
     );
   }
 
-  // After timeout or with roles: if still no roles, grant access anyway (demo safety)
   if (allowedRoles.length > 0 && roles.length > 0 && !allowedRoles.some(r => roles.includes(r as any))) {
     return <Navigate to="/not-authorized" replace />;
   }
   return <AppLayout>{children}</AppLayout>;
 }
+
+const LoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-[50vh]">
+    <span className="text-muted-foreground font-mono animate-pulse">Carregando módulo...</span>
+  </div>
+);
 
 const AppRoutes = () => (
   <Routes>
@@ -55,6 +61,7 @@ const AppRoutes = () => (
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/not-authorized" element={<NotAuthorized />} />
     <Route path="/" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'operator', 'owner', 'support']}><Dashboard /></ProtectedRoute>} />
+    <Route path="/twin" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'owner', 'support']}><Suspense fallback={<LoadingFallback />}><DigitalTwin /></Suspense></ProtectedRoute>} />
     <Route path="/operator" element={<ProtectedRoute allowedRoles={['admin', 'operator']}><OperatorTerminal /></ProtectedRoute>} />
     <Route path="/management" element={<ProtectedRoute allowedRoles={['admin', 'engineer', 'support']}><Management /></ProtectedRoute>} />
     <Route path="/owner" element={<ProtectedRoute allowedRoles={['admin', 'owner', 'support']}><OwnerDashboard /></ProtectedRoute>} />

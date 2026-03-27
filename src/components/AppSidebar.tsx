@@ -32,7 +32,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel className="gap-2">
             <Factory className="h-4 w-4 text-primary" />
-            {!collapsed && <span className="font-bold text-primary">IndMonitor</span>}
+            {!collapsed && <span className="font-bold text-primary tracking-tight">MYND Monitor</span>}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
