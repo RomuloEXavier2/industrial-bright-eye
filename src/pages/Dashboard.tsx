@@ -99,6 +99,10 @@ export default function Dashboard() {
   const [stats, setStats] = useState<Record<string, MachineStats>>({});
   const [plantOEE, setPlantOEE] = useState<PlantOEE | null>(null);
   const [search, setSearch] = useState('');
+  const [shiftReportOpen, setShiftReportOpen] = useState(false);
+
+  // Live production simulator - heartbeat every 3s
+  useProductionSimulator(true);
 
   const fetchData = async () => {
     const { data: machineData } = await supabase.from('unidades_producao').select('*');
