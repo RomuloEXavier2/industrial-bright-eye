@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
 import { calculatePlantOEE, oeeColor, oeeColorHsl, type MachineOEE, type PlantOEE } from '@/hooks/useOEE';
+import { useProductionSimulator } from '@/hooks/useProductionSimulator';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
+import { Search, FileText, Share2 } from 'lucide-react';
 
 interface Machine {
   id: string;
@@ -96,6 +99,10 @@ export default function Dashboard() {
   const [stats, setStats] = useState<Record<string, MachineStats>>({});
   const [plantOEE, setPlantOEE] = useState<PlantOEE | null>(null);
   const [search, setSearch] = useState('');
+  const [shiftReportOpen, setShiftReportOpen] = useState(false);
+
+  // Live production simulator - heartbeat every 3s
+  useProductionSimulator(true);
 
   const fetchData = async () => {
     const { data: machineData } = await supabase.from('unidades_producao').select('*');
@@ -186,7 +193,87 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <PlantOEEGauge plantOEE={plantOEE} />
+      <div className="flex gap-3">
+        <PlantOEEGauge plantOEE={plantOEE} />
+        <Card className="glass rounded-2xl flex-1">
+          <CardContent className="pt-6 space-y-3">
+            <p className="text-xs font-mono text-muted-foreground tracking-widest">FINANCEIRO RÁPIDO</p>
+            {plantOEE && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <p className="text-[10px] font-mono text-muted-foreground">RECEITA EST.</p>
+                  <p className="text-xl font-bold font-mono text-primary">R${plantOEE.estimatedRevenue.toFixed(0)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-mono text-muted-foreground">CUSTO EST.</p>
+                  <p className="text-xl font-bold font-mono text-destructive">R${plantOEE.estimatedCost.toFixed(0)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-mono text-muted-foreground">LUCRO LÍQUIDO</p>
+                  <p className={`text-xl font-bold font-mono ${(plantOEE.estimatedRevenue - plantOEE.estimatedCost) >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                    R${(plantOEE.estimatedRevenue - plantOEE.estimatedCost).toFixed(0)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-mono text-destructive">CUSTO INATIVIDADE</p>
+                  <p className="text-xl font-bold font-mono text-destructive">R${plantOEE.costOfInactivity.toFixed(0)}</p>
+                </div>
+              </div>
+            )}
+            <div className="flex gap-2 pt-2">
+              <Button size="sm" variant="outline" className="border-border font-mono text-xs" onClick={() => setShiftReportOpen(true)}>
+                <FileText className="h-3.5 w-3.5 mr-1" /> Relatório de Turno
+              </Button>
+              <Button size="sm" variant="outline" className="border-border font-mono text-xs" onClick={() => {
+                if (!plantOEE) return;
+                const profit = plantOEE.estimatedRevenue - plantOEE.estimatedCost;
+                const today = new Date().toLocaleDateString('pt-BR');
+                const msg = `📊 *Relatório de Turno — ${today}*\n🏭 OEE: ${plantOEE.oee.toFixed(1)}%\n📦 Peças: ${plantOEE.totalOk}\n💰 Lucro: R$${profit.toFixed(0)}\n🚫 Inatividade: R$${plantOEE.costOfInactivity.toFixed(0)}\n_MYND Monitor_`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+              }}>
+                <Share2 className="h-3.5 w-3.5 mr-1" /> WhatsApp
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Shift Report Dialog */}
+      <Dialog open={shiftReportOpen} onOpenChange={setShiftReportOpen}>
+        <DialogContent className="glass-strong rounded-2xl max-w-lg">
+          <DialogHeader><DialogTitle className="font-mono text-foreground">RELATÓRIO DE TURNO</DialogTitle></DialogHeader>
+          {plantOEE && (
+            <div className="space-y-4 font-mono text-sm">
+              <p className="text-muted-foreground text-xs">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-lg bg-secondary/30">
+                  <p className="text-[10px] text-muted-foreground">OEE GLOBAL</p>
+                  <p className={`text-2xl font-bold ${oeeColor(plantOEE.oee)}`}>{plantOEE.oee.toFixed(1)}%</p>
+                </div>
+                <div className="p-3 rounded-lg bg-secondary/30">
+                  <p className="text-[10px] text-muted-foreground">PEÇAS BOAS</p>
+                  <p className="text-2xl font-bold text-primary">{plantOEE.totalOk}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-secondary/30">
+                  <p className="text-[10px] text-muted-foreground">DEFEITOS</p>
+                  <p className="text-2xl font-bold text-destructive">{plantOEE.totalNok}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-secondary/30">
+                  <p className="text-[10px] text-muted-foreground">PARADA TOTAL</p>
+                  <p className="text-2xl font-bold text-accent">{plantOEE.totalDowntimeMin.toFixed(0)}m</p>
+                </div>
+              </div>
+              <div className="border-t border-border pt-3 space-y-2">
+                <div className="flex justify-between"><span className="text-muted-foreground">Receita Bruta</span><span className="text-primary font-bold">R${plantOEE.estimatedRevenue.toFixed(0)}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Custo Total</span><span className="text-destructive font-bold">R${plantOEE.estimatedCost.toFixed(0)}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Custo Inatividade</span><span className="text-destructive font-bold">R${plantOEE.costOfInactivity.toFixed(0)}</span></div>
+                <div className="flex justify-between border-t border-border pt-2"><span className="text-foreground font-bold">Lucro Líquido</span><span className={`font-bold ${(plantOEE.estimatedRevenue - plantOEE.estimatedCost) >= 0 ? 'text-primary' : 'text-destructive'}`}>R${(plantOEE.estimatedRevenue - plantOEE.estimatedCost).toFixed(0)}</span></div>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Principal motivo de parada: {plantOEE.topDowntimeReason}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {machines.length === 0 ? (
         <Card className="glass rounded-2xl">

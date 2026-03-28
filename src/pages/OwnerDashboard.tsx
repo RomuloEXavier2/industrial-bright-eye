@@ -76,26 +76,27 @@ _MYND Monitor_`;
 
       <div className="grid grid-cols-2 gap-4">
         <Card className="glass rounded-2xl">
-          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">RECEITA EST.</CardTitle></CardHeader>
-          <CardContent><p className="text-2xl font-bold font-mono text-primary">R${data.estimatedRevenue.toFixed(0)}</p></CardContent>
+          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">RECEITA BRUTA</CardTitle></CardHeader>
+          <CardContent><p className="text-2xl font-bold font-mono text-primary animate-oee-glow" style={{color: 'hsl(var(--primary))'}}>R${data.estimatedRevenue.toFixed(0)}</p></CardContent>
         </Card>
         <Card className="glass rounded-2xl">
-          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">CUSTO EST.</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">CUSTO TOTAL</CardTitle></CardHeader>
           <CardContent><p className="text-2xl font-bold font-mono text-destructive">R${data.estimatedCost.toFixed(0)}</p></CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <Card className="glass rounded-2xl">
-          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-muted-foreground">LUCRO EST.</CardTitle></CardHeader>
+        <Card className="glass rounded-2xl border-primary/30">
+          <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-primary">💰 LUCRO LÍQUIDO</CardTitle></CardHeader>
           <CardContent>
-            <p className={`text-2xl font-bold font-mono ${profit >= 0 ? 'text-primary' : 'text-destructive'}`}>R${profit.toFixed(0)}</p>
+            <p className={`text-3xl font-bold font-mono ${profit >= 0 ? 'text-primary' : 'text-destructive'}`} style={{textShadow: profit >= 0 ? '0 0 20px hsl(142 71% 45% / 0.5)' : '0 0 20px hsl(0 72% 51% / 0.5)'}}>R${profit.toFixed(0)}</p>
+            <p className="text-[10px] font-mono text-muted-foreground mt-1">Receita - Custo Material - Custo Máquina</p>
           </CardContent>
         </Card>
         <Card className="glass rounded-2xl border-destructive/30">
           <CardHeader className="pb-2"><CardTitle className="text-xs font-mono text-destructive flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> CUSTO INATIVIDADE</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold font-mono text-destructive">R${data.costOfInactivity.toFixed(0)}</p>
+            <p className="text-3xl font-bold font-mono text-destructive" style={{textShadow: '0 0 20px hsl(0 72% 51% / 0.4)'}}>R${data.costOfInactivity.toFixed(0)}</p>
           </CardContent>
         </Card>
       </div>
