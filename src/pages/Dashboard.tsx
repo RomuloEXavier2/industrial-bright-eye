@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
 import { calculatePlantOEE, oeeColor, oeeColorHsl, type MachineOEE, type PlantOEE } from '@/hooks/useOEE';
+import { useProductionSimulator } from '@/hooks/useProductionSimulator';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
+import { Search, FileText, Share2 } from 'lucide-react';
 
 interface Machine {
   id: string;
