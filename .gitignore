@@ -1,0 +1,43 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Environment variables (NEVER commit real keys)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+!.env.example
+
+# Test / coverage
+coverage
+.nyc_output
+playwright-report
+test-results
+
+# Supabase
+.supabase
+supabase/.branches
+supabase/.temp
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

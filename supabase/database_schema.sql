@@ -1,0 +1,30 @@
+-- =====================================================================
+-- Industrial Bright Eye — Schema autoritativo
+-- =====================================================================
+-- Este arquivo NÃO É a fonte da verdade do schema.
+-- A fonte autoritativa são as migrations versionadas em:
+--   supabase/migrations/
+--
+-- Para aplicar o schema completo em um novo projeto Supabase:
+--   1. supabase login
+--   2. supabase link --project-ref <seu-project-ref>
+--   3. supabase db push
+--
+-- Tabelas principais (consulte as migrations para definições completas):
+--   - profiles               (perfis de usuário)
+--   - user_roles             (admin, engineer, operator, owner, support)
+--   - unidades_producao      (máquinas / centros de trabalho)
+--   - catalogo_pecas         (SKUs)
+--   - fornecedores           (fornecedores)
+--   - apontamentos           (registros de produção)
+--   - eventos_parada         (paradas / downtime)
+--   - audit_logs             (auditoria de mudanças sensíveis)
+--
+-- Funções:
+--   - public.has_role(user_id, role) — checagem de role com SECURITY DEFINER
+--   - public.audit_trigger()         — trigger genérica de auditoria
+--   - public.handle_new_user()       — cria perfil + role 'operator' no signup
+--
+-- RLS: habilitada em todas as tabelas. Veja a migration
+--   20260429120000_harden_rls_and_indexes.sql para a versão hardened.
+-- =====================================================================
